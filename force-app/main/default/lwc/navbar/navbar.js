@@ -28,6 +28,8 @@ export default class Navbar extends LightningElement {
 
     async connectedCallback(){
         try{
+            
+
             this.isLoading = true;
             // Managing Status Panel and Punch In Status
             const uid = await getCookies('uid');
@@ -95,13 +97,15 @@ export default class Navbar extends LightningElement {
 
     async punchInUser(){
         try{
+
+
+
             this.isLoading = true;
             this.punchedIn = false;
             this.punchedOut = true;
             this.showPunchModal = false;
             const uid = await getCookies('uid');
             publish(this.messageContext, MY_CHANNEL, {type: 'PUNCHIN' ,disableTask: this.punchedIn, time: new Date().toLocaleString(), workMode: this.workingMode});
-            
 
             // Storing in Apex
             const response = await punchInUserApex({

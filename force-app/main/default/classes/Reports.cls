@@ -1,5 +1,38 @@
 public without sharing class Reports {
 
+    // Store Image in Specific Employee's Attachment
+    @AuraEnabled
+    public static void storeImage(String filename,String image,String email){
+        try {
+            Blob imageBlob = EncodingUtil.base64Decode(image);
+
+            // Storing image in content version
+            ContentVersion conV = new ContentVersion();
+            conV.Title = filename;
+            conV.PathOnClient = filename;
+            conV.VersionData = imageBlob;
+            
+            insert conV;
+
+            // Get Record Id of Employee using email
+            Id userId = [SELECT Id FROM Employee__c WHERE Email__c = :email LIMIT 1].Id;
+
+            // Get Content Document Id to Link with specific Employee
+            Id contentDocumentId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :conV.Id].ContentDocumentId;
+
+            // Create ContentDocumentLink that connect our image with Employee
+            ContentDocumentLink conDoc = new ContentDocumentLink();
+            conDoc.ContentDocumentId = contentDocumentId;
+            conDoc.LinkedEntityId = userId;
+
+            insert conDoc;
+
+        } catch (Exception e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
+
+
     // Filtering Methods
 
     @AuraEnabled
