@@ -23,8 +23,7 @@ export default class Navbar extends LightningElement {
     isLoading = false;
     // Create Context
     @wire(MessageContext)
-    messageContext
-
+    messageContext;
 
     async connectedCallback(){
         try{
@@ -98,7 +97,7 @@ export default class Navbar extends LightningElement {
     async punchInUser(){
         try{
 
-
+            
 
             this.isLoading = true;
             this.punchedIn = false;
