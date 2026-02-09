@@ -21,6 +21,7 @@ export default class Navbar extends LightningElement {
     profileText;
     userEmail;
     isLoading = false;
+    showVideoCapture = false;
     // Create Context
     @wire(MessageContext)
     messageContext;
@@ -69,6 +70,7 @@ export default class Navbar extends LightningElement {
     openPunchForm(){
         this.showPunchModal = true;
         this.userDropdown = false;
+        this.showVideoCapture = false;
     }
 
     toggleUserDropdown(){
@@ -94,10 +96,17 @@ export default class Navbar extends LightningElement {
         this.showWarning = false;
     }
 
+    openVideoCapture(){
+        this.showVideoCapture = true;
+    }
+
+    closeVideoCapture(){
+        this.showVideoCapture = false;
+    }
+
     async punchInUser(){
         try{
 
-            
 
             this.isLoading = true;
             this.punchedIn = false;

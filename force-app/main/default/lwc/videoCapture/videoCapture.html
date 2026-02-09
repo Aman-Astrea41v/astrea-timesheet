@@ -1,4 +1,26 @@
 <template>
-    <video class="video"  autoplay muted playsinline></video>
-    <canvas class="canvas" style="display:none;"></canvas>
+    <div
+        class="slds-box slds-theme_default
+               slds-grid slds-grid_vertical
+               slds-align_absolute-center">
+
+        <div class="slds-size_1-of-1 slds-m-bottom_medium">
+            <video
+                class="slds-size_1-of-1 video"
+                autoplay
+                muted
+                playsinline>
+            </video>
+
+            <canvas class="slds-hide canvas"></canvas>
+        </div>
+
+        <div class="slds-align_absolute-center">
+            <lightning-button
+                variant="brand"
+                label="Capture Image"
+                onclick={captureImage}>
+            </lightning-button>
+        </div>
+    </div>
 </template>

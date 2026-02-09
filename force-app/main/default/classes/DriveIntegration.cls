@@ -1,14 +1,13 @@
 public without sharing class DriveIntegration {
 
     @AuraEnabled
-    public static void uploadPunchInImage(String image,String email,String filename){
+    public static void uploadPunchInImage(String image,String filename){
         try{
             Blob imageBlob = EncodingUtil.base64Decode(image);
             String timesheetFolderId = getOrCreateFolder('Timesheet', null);
             
-            // FirstName + Employee Id for unique folder name
-
-            String employeeFolderId = getOrCreateFolder(email, timesheetFolderId);
+            String name = String.valueOf(System.today()).split(' ')[0];
+            String employeeFolderId = getOrCreateFolder(name, timesheetFolderId);
             uploadImageToFolder(imageBlob, fileName, employeeFolderId);
         }
         catch(Exception e){
