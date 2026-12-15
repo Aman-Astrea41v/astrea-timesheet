@@ -45,23 +45,23 @@ export default class Profile extends LightningElement {
             const email = await getCookies('email');   
             const user = await getUsers({ email: email });
             let formattedName = getFormattedNameAndAbbreviation(user?.Custom_user?.Name.split(' ')[0], user?.Custom_user?.Name.split(' ')[1]);
-            this.user.Id = user?.Custom_user?.Employee_Id__c;
-            this.user.batch = user?.Custom_user?.Batch__c;
+            this.user.Id = user?.Custom_user?.timesheetastrea__Employee_Id__c;
+            this.user.batch = user?.Custom_user?.timesheetastrea__Batch__c;
             this.user.abbreviation = formattedName?.profileText;
             this.user.fullname = formattedName?.fullName;
             this.user.fname = user?.Custom_user?.Name.split(' ')[0] || 'N/A';
             this.user.lname = user?.Custom_user?.Name.split(' ')[1] || 'N/A';
-            this.user.email = user?.Custom_user?.Email__c || 'N/A';
-            this.user.collegeName = user?.Custom_user?.CollegeName__c || 'N/A';
-            this.user.phone = user?.Custom_user?.Phone__c || 'N/A';
-            this.user.street = user?.Custom_user?.Address__c?.street || 'N/A';
-            this.user.city = user?.Custom_user?.Address__c?.city;
-            this.user.state = user?.StateCode || 'UP';
-            this.user.country = user?.CountryCode;
-            this.user.pinCode = user?.Custom_user?.Address__c?.postalCode;
+            this.user.email = user?.Custom_user?.timesheetastrea__Email__c || 'N/A';
+            this.user.collegeName = user?.Custom_user?.timesheetastrea__CollegeName__c || 'N/A';
+            this.user.phone = user?.Custom_user?.timesheetastrea__Phone__c || 'N/A';
+            this.user.street = user?.Custom_user?.timesheetastrea__Address__c?.street || 'N/A';
+            this.user.city = user?.Custom_user?.timesheetastrea__Address__c?.city;
+            this.user.state = user?.timesheetastrea__StateCode || 'UP';
+            this.user.country = user?.timesheetastrea__CountryCode;
+            this.user.pinCode = user?.Custom_user?.timesheetastrea__Address__c?.postalCode;
 
             this.states = await getStatesByCountry({ countryName: 'India' });
-            this.cities = await getCityByState({ countryName: 'India', state: user?.Custom_user?.Address__c?.state || 'Uttar Pradesh' });
+            this.cities = await getCityByState({ countryName: 'India', state: user?.Custom_user?.timesheetastrea__Address__c?.state || 'Uttar Pradesh' });
 
             this.isLoading = false;
         }

@@ -4,8 +4,8 @@
             <a onclick={gotoHome} class="brand">TimeSheet</a>
             <div class="user-menu">
                 <div class="punch-btns">
-                    <button if:true={punchedIn} class="btn-punch-in" id="punchInBtn" onclick={openVideoCapture}>Punch In</button>
-                    <button if:true={punchedOut} class="btn-punch-out" id="punchOutBtn" onclick={checkUserPunchHour}>Punch Out</button>
+                    <button if:true={punchedIn} class="btn-punch-in" name="punchin" id="punchInBtn" onclick={openVideoCapture}>Punch In</button>
+                    <button if:true={punchedOut} class="btn-punch-out" name="punchout" id="punchOutBtn" onclick={checkUserPunchHour}>Punch Out</button>
                 </div>
                 <div class="user-info">
                     <button class="user-btn" onclick={toggleUserDropdown}>
@@ -82,7 +82,7 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick={closeWarningModal}>Cancel</button>
-                <button class="btn btn-primary" data-id="punchOutAnyway" onclick={punchOutUser}>
+                <button class="btn btn-primary" data-id="punchOutAnyway" name="punchout" onclick={openVideoCapture}>
                     <span>Punch Out Anyway</span>
                 </button>
             </div>
@@ -92,14 +92,14 @@
 
 
     <!-- Video Capture Modal -->
-     <div class="modal" if:true={showVideoCapture}>
+    <div class="modal" if:true={showVideoCapture}>
         <div class="modal-content">
             <div class="modal-header">
                 <h3 class="modal-title">Authorize yourself</h3>
                 <button class="modal-close" onclick={closeVideoCapture}>&times;</button>
             </div>
             <div class="modal-body">
-                <c-video-capture oncaptured={openPunchForm}></c-video-capture>
+                <c-video-capture oncaptured={openPunchForm} punchstatus={punchStatus}></c-video-capture>
             </div>
         </div>
     </div>

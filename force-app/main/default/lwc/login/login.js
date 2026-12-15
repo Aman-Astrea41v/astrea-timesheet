@@ -60,7 +60,7 @@ export default class Login extends LightningElement {
                 if(user.Custom_user.Active__c == false){
                     showAlert(this,'Error','You are Blocked by the Admin.','error');
                 }
-                else if(user.Custom_user.Password__c != this.password){
+                else if(user.Custom_user.timesheetastrea__Password__c != this.password){
                     showAlert(this,'Error','Incorrect password','error');
                 }
                 else{

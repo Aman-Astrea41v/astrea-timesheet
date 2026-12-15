@@ -152,34 +152,33 @@ export default class taskBar extends LightningElement {
 
     handleMessage(message){
         if(message.type == 'PUNCHIN'){
-            const uid = getCookies('uid');
             this.isPunchedIn = true;
-            this.punchInTime = message.time;
+            this.punchInTime = (new Date().toLocaleTimeString('en-GB', { 
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false 
+                }));
             this.statusPanel = { 
                 class: 'status-panel status-active', 
                 indicator: 'Active', 
                 text: 'Currently Working',
                 workType:message.workMode == 'WFH' ? 'Work from Home': 'Work from Office',
-                punchTime:'Started : ' + new Date(message.time).toLocaleTimeString('en-GB', {
-                    hour12: false,
-                    hour: '2-digit',
-                    minute: '2-digit'
-                }),
+                punchTime:'Started : ' + this.punchInTime,
                 dailyTotal: '0 H 0 M'
             }
         }
         else if(message.type == 'PUNCHOUT'){
             this.isPunchedIn = false;
-            this.punchOutTime = message.time;
+            this.punchOutTime = (new Date().toLocaleTimeString('en-GB', { 
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false 
+                }));
             this.statusPanel = { 
                 class: 'status-panel status-inactive', 
                 indicator: 'Complete', text: 'Day Completed',
                 workType:message.workMode == 'WFH' ? 'Work from Home': 'Work from Office',
-                punchTime: 'Ended : ' + new Date(message.time).toLocaleTimeString('en-GB', {
-                    hour12: false,
-                    hour: '2-digit',
-                    minute: '2-digit'
-                }),
+                punchTime: 'Ended : ' + this.punchOutTime,
             }
 
             let [sh, sm, ss] = this.punchInTime.split(":").map(Number);
@@ -233,15 +232,15 @@ export default class taskBar extends LightningElement {
                 tasks.map((task) => {
                     this.tasks.push({
                         id: task.Id,
-                        title: task.Task__c,
-                        duration: Number(task.Time__c),
-                        startTime: msToTime(task.StartTime__c),
-                        endTime: msToTime(task.EndTime__c),
-                        formattedDuration: this.formatDuration(Number(task.Time__c)),
-                        description: task.Comment__c,
-                        category: task.Category__c,
-                        formatDescription: task.Comment__c ? (task.Comment__c.length > 40 ? task.Comment__c.substring(0, 40) + '...' : task.Comment__c) : '',
-                        formatTitle: task.Task__c ? (task.Task__c.length > 15 ? task.Task__c.substring(0, 15) + '...' : task.Task__c) : ''
+                        title: task.timesheetastrea__Task__c,
+                        duration: Number(task.timesheetastrea__Time__c),
+                        startTime: msToTime(task.timesheetastrea__StartTime__c),
+                        endTime: msToTime(task.timesheetastrea__EndTime__c),
+                        formattedDuration: this.formatDuration(Number(task.timesheetastrea__Time__c)),
+                        description: task.timesheetastrea__Comment__c,
+                        category: task.timesheetastrea__Category__c,
+                        formatDescription: task.timesheetastrea__Comment__c ? (task.timesheetastrea__Comment__c.length > 40 ? task.timesheetastrea__Comment__c.substring(0, 40) + '...' : task.timesheetastrea__Comment__c) : '',
+                        formatTitle: task.timesheetastrea__Task__c ? (task.timesheetastrea__Task__c.length > 15 ? task.timesheetastrea__Task__c.substring(0, 15) + '...' : task.timesheetastrea__Task__c) : ''
                     })
                 })
             }
@@ -269,15 +268,15 @@ export default class taskBar extends LightningElement {
                     tasks.map((task) => {
                         this.tasks.push({
                             id: task.Id,
-                            title: task.Task__c,
-                            duration: Number(task.Time__c),
-                            startTime: msToTime(task.StartTime__c),
-                            endTime: msToTime(task.EndTime__c),
-                            formattedDuration: this.formatDuration(Number(task.Time__c)),
-                            description: task.Comment__c,
-                            category: task.Category__c,
-                            formatDescription: task.Comment__c ? (task.Comment__c.length > 40 ? task.Comment__c.substring(0, 40) + '...' : task.Comment__c) : '',
-                            formatTitle: task.Task__c ? (task.Task__c.length > 15 ? task.Task__c.substring(0, 15) + '...' : task.Task__c) : ''
+                            title: task.timesheetastrea__Task__c,
+                            duration: Number(task.timesheetastrea__Time__c),
+                            startTime: msToTime(task.timesheetastrea__StartTime__c),
+                            endTime: msToTime(task.timesheetastrea__EndTime__c),
+                            formattedDuration: this.formatDuration(Number(task.timesheetastrea__Time__c)),
+                            description: task.timesheetastrea__Comment__c,
+                            category: task.timesheetastrea__Category__c,
+                            formatDescription: task.timesheetastrea__Comment__c ? (task.timesheetastrea__Comment__c.length > 40 ? task.timesheetastrea__Comment__c.substring(0, 40) + '...' : task.timesheetastrea__Comment__c) : '',
+                            formatTitle: task.timesheetastrea__Task__c ? (task.timesheetastrea__Task__c.length > 15 ? task.timesheetastrea__Task__c.substring(0, 15) + '...' : task.timesheetastrea__Task__c) : ''
                         })
                     })
                 }

@@ -1,5 +1,21 @@
 <template>
-    <div
+    <!-- Video Modal -->
+    <template if:true={isLoading}>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+
+        <div class="slds-spinner_container">
+            <div
+                class="slds-spinner slds-spinner_medium slds-spinner_brand"
+                role="status">
+                <span class="slds-assistive-text">Loading</span>
+                <div class="slds-spinner__dot-a"></div>
+                <div class="slds-spinner__dot-b"></div>
+            </div>
+        </div>
+    </template>
+
+    <div 
+        if:false={retake}
         class="slds-box slds-theme_default
                slds-grid slds-grid_vertical
                slds-align_absolute-center">
@@ -12,14 +28,43 @@
                 playsinline>
             </video>
 
-            <canvas class="slds-hide canvas"></canvas>
         </div>
 
         <div class="slds-align_absolute-center">
             <lightning-button
                 variant="brand"
                 label="Capture Image"
-                onclick={captureImage}>
+                onclick={captureImage}
+                disabled={isCapturing}>
+            </lightning-button>
+        </div>
+    </div>
+
+    <!-- Retake Modal -->
+    <div
+        if:true={retake}
+        class="slds-box slds-theme_default
+               slds-grid slds-grid_vertical
+               slds-align_absolute-center">
+
+        <div class="slds-size_1-of-1 slds-m-bottom_medium">
+
+            <img src={image}/>
+        </div>
+
+        <div class="slds-align_absolute-center">
+            <lightning-button
+                class="slds-m-horizontal_medium"
+                variant="brand"
+                label="Confirm"
+                onclick={confirmImage}
+                disabled={isConfirming}>
+            </lightning-button>
+            <lightning-button
+                variant="brand"
+                label="Retake"
+                onclick={retakeImage}
+                disabled={isGoingBack}>
             </lightning-button>
         </div>
     </div>

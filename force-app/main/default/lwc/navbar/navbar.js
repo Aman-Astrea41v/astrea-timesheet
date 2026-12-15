@@ -21,7 +21,10 @@ export default class Navbar extends LightningElement {
     profileText;
     userEmail;
     isLoading = false;
+
     showVideoCapture = false;
+    punchStatus = null;
+    isPunchOutAnyway = false;
     // Create Context
     @wire(MessageContext)
     messageContext;
@@ -35,10 +38,10 @@ export default class Navbar extends LightningElement {
             const uid = await getCookies('uid');
             const email = await getCookies('email');
             let user = await getUsers({email:email});
-            let formattedName = getFormattedNameAndAbbreviation(user?.Custom_user?.First_Name__c, user?.Custom_user?.Last_Name__c);
+            let formattedName = getFormattedNameAndAbbreviation(user?.Custom_user?.timesheetastrea__First_Name__c, user?.Custom_user?.timesheetastrea__Last_Name__c);
             this.profileText = formattedName?.profileText;
             this.fullName = formattedName?.fullName;
-            this.userEmail = user?.Custom_user?.Email__c;
+            this.userEmail = user?.Custom_user?.timesheetastrea__Email__c;
 
             const specificDate = new Date().toISOString().split('T')[0];
 
@@ -67,8 +70,14 @@ export default class Navbar extends LightningElement {
         }
     }   
 
-    openPunchForm(){
-        this.showPunchModal = true;
+    async openPunchForm(event){
+        if(event.detail.punchstatus == 'punchin'){
+            this.showPunchModal = true;
+        }
+        else{
+            console.log(event.detail.punchstatus);
+            await this.punchOutUser();
+        }
         this.userDropdown = false;
         this.showVideoCapture = false;
     }
@@ -96,7 +105,9 @@ export default class Navbar extends LightningElement {
         this.showWarning = false;
     }
 
-    openVideoCapture(){
+    openVideoCapture(event){
+        this.isPunchOutAnyway = event.currentTarget.dataset.id == 'punchOutAnyway';
+        this.punchStatus = event.target.name;
         this.showVideoCapture = true;
     }
 
@@ -107,13 +118,17 @@ export default class Navbar extends LightningElement {
     async punchInUser(){
         try{
 
-
             this.isLoading = true;
             this.punchedIn = false;
             this.punchedOut = true;
             this.showPunchModal = false;
+            this.punchInTime = (new Date().toLocaleTimeString('en-GB', { 
+            timeZone: 'Asia/Kolkata', 
+            hour12: false 
+            }));
+
             const uid = await getCookies('uid');
-            publish(this.messageContext, MY_CHANNEL, {type: 'PUNCHIN' ,disableTask: this.punchedIn, time: new Date().toLocaleString(), workMode: this.workingMode});
+            publish(this.messageContext, MY_CHANNEL, {type: 'PUNCHIN' ,disableTask: this.punchedIn, time: this.punchInTime, workMode: this.workingMode});
 
             // Storing in Apex
             const response = await punchInUserApex({
@@ -127,13 +142,10 @@ export default class Navbar extends LightningElement {
             });
 
             if(response){
-                this.punchInTime = (new Date().toLocaleTimeString('en-GB', { 
-                timeZone: 'Asia/Kolkata', 
-                hour12: false 
-                }));
                 await showAlert(this,'Success', 'Punched In Successfully', 'success');
             }
             else{
+                this.punchInTime = null;
                 await showAlert(this,'Error!', 'Punched In Failed', 'error');
             }
             this.isLoading = false;
@@ -145,7 +157,7 @@ export default class Navbar extends LightningElement {
     }
 
 
-    async checkUserPunchHour(){
+    async checkUserPunchHour(event){
         try{
             this.isLoading = true;
             let [h, m, s] = this.punchInTime.replace('Z','').split(':').map(Number);
@@ -167,7 +179,7 @@ export default class Navbar extends LightningElement {
                 this.showWarning = true;
             }
             else{
-                await this.punchOutUser();
+                this.openVideoCapture(event.target.name);
             }
             this.isLoading = false;
         }
@@ -189,7 +201,7 @@ export default class Navbar extends LightningElement {
             this.punchedOut = false;
 
             const uid = await getCookies('uid');
-            publish(this.messageContext, MY_CHANNEL, {type: 'PUNCHOUT' ,disableTask: true, time: new Date().toLocaleString(), workMode: this.workingMode});
+            publish(this.messageContext, MY_CHANNEL, {type: 'PUNCHOUT' ,disableTask: true, time: punchOutTime, workMode: this.workingMode});
             
             
             let status = checkForPunchOutIs9Hour(this.punchInTime,punchOutTime).status;
@@ -206,12 +218,12 @@ export default class Navbar extends LightningElement {
             })
             if(response){
                 await showAlert(this,'Success', 'Punched Out Successfully', 'success');
-                if(event?.currentTarget?.dataset?.id == 'punchOutAnyway'){
+                if(this.isPunchOutAnyway){
                     const email = await getCookies('email');
                     let user = await getUsers({email:email});
                     let userDetail = {
                         'User Name': user?.Custom_user?.Name,
-                        'Email': user?.Custom_user?.Email__c,
+                        'Email': user?.Custom_user?.timesheetastrea__Email__c,
                         'Punch In Time': this.punchInTime ? this.punchInTime : 'Not Punched In',
                         'Punch Out Time': punchOutTime ? punchOutTime : 'Not Punched Out',
                         'Time Left': this.timeLeft ? this.timeLeft : '0 H 0 M',
@@ -223,6 +235,7 @@ export default class Navbar extends LightningElement {
                         emailAddresses: ['aman@astreait.com','amanrehman2020@gmail.com'],
                         userData: userDetail
                     })
+                    this.isPunchOutAnyway = false;
                 }
             }
             else{

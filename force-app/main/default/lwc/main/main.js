@@ -23,10 +23,6 @@ export default class Main extends LightningElement {
             );
         }
 
-        this.boundLogOutUser = this.logOutUser.bind(this);
-        window.addEventListener('beforeunload', this.boundLogOutUser);
-
-
         this.boundUpdateWidth = this.updateWidth.bind(this);
         window.addEventListener('resize', this.boundUpdateWidth);
 
@@ -35,21 +31,12 @@ export default class Main extends LightningElement {
 
     disconnectedCallback() {
         window.removeEventListener('resize', this.boundUpdateWidth);
-        window.removeEventListener('beforeunload', this.boundLogOutUser);
 
         if (this.subscription) {
             unsubscribe(this.subscription);
             this.subscription = null;
         }
 
-    }
-
-    logOutUser(){
-        setCookies('activeParent','login');
-        removeCookies('uid');
-        removeCookies('activeChild');
-        removeCookies('email');
-        this.currentPage = 'login';
     }
 
     isMobileDevice() {

@@ -14,8 +14,12 @@ export function showAlert(component, title, message, theme = 'info') {
 
 export function setCookies(name,value){
     try{
-        const expires = new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toUTCString();
-        document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/`;
+        // To make user logged in until user is in the same tab if tab closed then user is logged out.
+        sessionStorage.setItem(name,value);
+
+        // To make user logged in even after closing tab.
+        // const expires = new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toUTCString();
+        // document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/`;
     }catch(e){
         console.error(e);
     }
@@ -23,13 +27,19 @@ export function setCookies(name,value){
 
 export function getCookies(name){
     try{
-        const cookies = document.cookie.split(';');
-        for(let cookie of cookies){
-            const [cookieKey, cookieValue] = cookie.split('=');
-            if(cookieKey.trim() === name){
-                return decodeURIComponent(cookieValue);
-            }
+        // To make user logged in until user is in the same tab if tab closed then user is logged out.
+        if(sessionStorage.getItem(name)){
+            return sessionStorage.getItem(name);
         }
+
+        // To make user logged in even after closing tab.
+        // const cookies = document.cookie.split(';');
+        // for(let cookie of cookies){
+        //     const [cookieKey, cookieValue] = cookie.split('=');
+        //     if(cookieKey.trim() === name){
+        //         return decodeURIComponent(cookieValue);
+        //     }
+        // }
         return null;
     }
     catch(e){
@@ -39,7 +49,11 @@ export function getCookies(name){
 
 export function removeCookies(name){
     try{
-        document.cookie = name + '=' + '; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/';
+        // To make user logged in until user is in the same tab if tab closed then user is logged out.
+        sessionStorage.removeItem(name);
+
+        // To make user logged in even after closing tab.
+        //document.cookie = name + '=' + '; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/';
     }
     catch(err){
         console.error(err);

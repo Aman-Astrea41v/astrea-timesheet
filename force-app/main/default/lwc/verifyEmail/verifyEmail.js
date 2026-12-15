@@ -12,6 +12,7 @@ export default class VerifyEmail extends LightningElement {
     otp;
     otpRelax = true;
     otpBtnLabel = "Send Verification Code";
+    optCount = 0;
 
     @wire(MessageContext)
     messageContext;
@@ -45,6 +46,28 @@ export default class VerifyEmail extends LightningElement {
 
     async sendOTP(){
         try{
+            if(this.otpRelax){
+                return;
+            }
+            const MAX_LIMIT = 3;
+            const today = new Date().toISOString().split('T')[0];
+
+            let count = parseInt(localStorage.getItem('count')) || 0;
+            let storedDate = localStorage.getItem('countDate');
+
+            if (storedDate !== today) {
+                count = 0;
+                localStorage.setItem('countDate', today);
+            }
+
+            count++;
+            localStorage.setItem('count', count);
+            localStorage.setItem('countDate', today);
+
+            if (count > MAX_LIMIT) {
+                await showAlert(this, 'Error', 'Email Limit Exceeded (Max 3 per day)', 'error');
+                return;
+            }
             const encryptionKey = "timeSheetKey@431";
             let otp = Math.floor(100000 + Math.random() * 900000);
             await setCookies('otp',window.CryptoJS.AES.encrypt(otp.toString(),encryptionKey).toString());
@@ -57,7 +80,7 @@ export default class VerifyEmail extends LightningElement {
                 this.isOTP = true;
                 await showAlert(this,'Success','Email sent successfully','success');
             }
-            let seconds = 5;
+            let seconds = 30;
             let id = setInterval(() => {
                     this.otpBtnLabel = `Resend Code in ${seconds}`;
                     seconds--;

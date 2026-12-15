@@ -47,17 +47,17 @@ export default class Report extends LightningElement {
             this.allReports = [];
             let today = new Date().toDateString();
             reports.map(report => {
-                let day = new Date(report?.Date__c).toLocaleDateString('en-US', { weekday: 'long' });
+                let day = new Date(report?.timesheetastrea__Date__c).toLocaleDateString('en-US', { weekday: 'long' });
                 this.allReports.push({
                     id: report?.Id,
-                    date: report?.Date__c,
+                    date: report?.timesheetastrea__Date__c,
                     day: day,
-                    punchIn: report?.Punch_In_Time__c ? msToTime(report.Punch_In_Time__c): '--:--',
-                    punchOut: report?.Punch_Out_Time__c ? msToTime(report.Punch_Out_Time__c) : '--:--',
-                    location: report?.Work_Location__c,
-                    status: report?.On_Time__c ? "On Time" : 'Late',
-                    statusClass: !report?.On_Time__c ? "badge status late" : "badge status ontime",
-                    isToday: new Date(report?.Date__c).toDateString() === today
+                    punchIn: report?.timesheetastrea__Punch_In_Time__c ? msToTime(report.timesheetastrea__Punch_In_Time__c): '--:--',
+                    punchOut: report?.timesheetastrea__Punch_Out_Time__c ? msToTime(report.timesheetastrea__Punch_Out_Time__c) : '--:--',
+                    location: report?.timesheetastrea__Work_Location__c,
+                    status: report?.timesheetastrea__On_Time__c ? "On Time" : 'Late',
+                    statusClass: !report?.timesheetastrea__On_Time__c ? "badge status late" : "badge status ontime",
+                    isToday: new Date(report?.timesheetastrea__Date__c).toDateString() === today
                 })
             })
             this.isLoading = false;
