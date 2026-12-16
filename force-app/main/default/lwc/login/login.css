@@ -5,14 +5,13 @@
 }
 
 .wrapper {
-    height: 100vh;
+    min-height: 100vh;
     display: flex;
     justify-content: center;
-    align-items: center;    
+    align-items: center;
     padding: 20px;
-    background-color: #f8fafc; 
+    background-color: #f8fafc;
 }
-
 
 .login-container {
     background: #ffffff;
@@ -20,41 +19,61 @@
     border-radius: 12px;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     width: 100%;
-    max-width: 400px;
+    max-width: 430px;
     border: 1px solid #e2e8f0;
 }
 
 .logo-section {
     text-align: center;
-    margin-bottom: 24px;
+    margin-bottom: 16px;
 }
 
 .logo {
-    width: 100px;
-    height: 100px;
+    width: 84px;
+    height: 84px;
     border-radius: 10px;
-    margin: 0 auto 12px;
+    margin: 0 auto 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
 }
 
 .company-name {
     font-size: 16px;
     font-weight: 600;
     color: #1e293b;
-    margin-bottom: 2px;
 }
 
-.tagline {
-    font-size: 12px;
-    color: #64748b;
+.mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+}
+
+.mode-tab {
+    border: none;
+    background: transparent;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+}
+
+.mode-tab.active {
+    background: #ffffff;
+    color: #1e40af;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .login-header {
     text-align: center;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
 }
 
 .login-header h1 {
@@ -65,12 +84,19 @@
 }
 
 .login-header p {
-    font-size: 13px;
+    font-size: 12px;
     color: #64748b;
+    line-height: 1.4;
+}
+
+.name-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
 }
 
 .form-group {
-    margin-bottom: 16px;
+    margin-bottom: 14px;
 }
 
 .form-group label {
@@ -91,23 +117,24 @@
     top: 50%;
     transform: translateY(-50%);
     color: #64748b;
-    font-size: 16px;
+    font-size: 14px;
     width: 16px;
     text-align: center;
-    font-family: 'Font Awesome 6 Free', sans-serif;
-    font-weight: 900;
 }
 
 .form-group input {
     width: 100%;
-    padding: 10px 16px 10px 44px;
+    padding: 10px 16px 10px 40px;
     border: 1px solid #d1d5db;
     border-radius: 8px;
-    font-size: 15px;
-    font-weight: 400;
+    font-size: 14px;
     color: #1f2937;
     background-color: #ffffff;
     transition: all 0.2s ease;
+}
+
+.form-group input.plain-input {
+    padding: 10px 14px;
 }
 
 .form-group input:focus {
@@ -116,18 +143,13 @@
     box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
 }
 
-.form-group input::placeholder {
-    color: #9ca3af;
-    font-weight: 400;
-}
-
 .password-wrapper {
     position: relative;
 }
 
 .password-toggle {
     position: absolute;
-    right: 12px;
+    right: 10px;
     top: 50%;
     transform: translateY(-50%);
     background: none;
@@ -135,12 +157,22 @@
     color: #64748b;
     cursor: pointer;
     padding: 4px;
-    border-radius: 4px;
-    transition: color 0.2s ease;
+    font-size: 12px;
+    font-weight: 500;
 }
 
 .password-toggle:hover {
     color: #1e40af;
+}
+
+.error-banner {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    margin-bottom: 14px;
 }
 
 .login-button {
@@ -150,19 +182,14 @@
     padding: 12px 16px;
     border: none;
     border-radius: 8px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 0.2s ease;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
 .login-button:hover {
     background-color: #1e3a8a;
-}
-
-.login-button:active {
-    background-color: #1d4ed8;
 }
 
 .login-button:disabled {
@@ -177,45 +204,11 @@
 .forgot-password a {
     color: #1e40af;
     text-decoration: none;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
-    transition: color 0.2s ease;
 }
 
-.forgot-password a:hover {
-    color: #1e3a8a;
-}
-
-.footer-links {
-    text-align: center;
-    margin-top: 32px;
-    padding-top: 24px;
-    border-top: 1px solid #e2e8f0;
-}
-
-.footer-links a {
-    color: #64748b;
-    text-decoration: none;
-    font-size: 12px;
-    margin: 0 12px;
-    transition: color 0.2s ease;
-}
-
-.footer-links a:hover {
-    color: #1e40af;
-}
-
-@media (max-width: 480px) {
-    .login-container {
-        padding: 32px 24px;
-        margin: 0 16px;
-    }
-    
-    .login-header h1 {
-        font-size: 22px;
-    }
-
-    .form-group input {
-        font-size: 16px; /* Prevents zoom on iOS */
-    }
+.link-sep {
+    margin: 0 8px;
+    color: #94a3b8;
 }

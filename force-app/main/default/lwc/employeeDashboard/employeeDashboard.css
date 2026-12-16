@@ -1,0 +1,36 @@
+@import 'c/portalTokens';
+
+.ts-dash-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ts-space-2);
+}
+
+.ts-dash-loading {
+    display: flex;
+    align-items: center;
+    gap: var(--ts-space-3);
+    font-size: 0.8125rem;
+    color: var(--ts-color-text-muted);
+}
+
+.ts-dash-badge-row {
+    margin: 0.125rem 0;
+}
+
+.ts-dash-two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: var(--ts-space-4);
+}
+
+.ts-dash-task-name {
+    font-weight: 600;
+    color: var(--ts-color-text);
+}
+
+.ts-dash-task-desc {
+    font-size: 0.75rem;
+    color: var(--ts-color-text-muted);
+    margin-top: 0.125rem;
+}

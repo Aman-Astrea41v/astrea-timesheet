@@ -41,6 +41,46 @@ $RECYCLE.BIN/
 
 # Local environment variables
 .env
+.env.local
+.env.*.local
+
+# Project docs & npm lockfile (excluded from repo push)
+docs/
+package-lock.json
+
+# Salesforce / Node / Jest temporary & cache files
+.jest-cache/
+.sfdx-lwc-jest/
+.sfdx-auth/
+.prettiercache
+.npm/
+test-results/
+junit.xml
+*.lcov
+mdapi/
+unpackaged/
+scratch/
+.scratch/
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+*.local
+*.csv
+*.xlsx
+
+# Keys and certificates (never commit)
+*.key
+*.pem
+*.crt
+
+# Editor / IDE temporary files
+.idea/
+.vscode/*.log
+*.swp
+*.swo
+*~
 
 # Python Salesforce Functions
 **/__pycache__/

@@ -1,0 +1,137 @@
+@import 'c/portalTokens';
+
+.ts-att-loading {
+    display: flex;
+    align-items: center;
+    gap: var(--ts-space-3);
+    font-size: 0.8125rem;
+    color: var(--ts-color-text-muted);
+}
+
+.ts-att-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--ts-space-3);
+    padding: var(--ts-space-3);
+    background: var(--ts-color-surface-subtle);
+    border-radius: var(--ts-radius-md);
+}
+
+.ts-att-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.ts-att-metric-val {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ts-color-text);
+}
+
+.ts-att-timer {
+    font-variant-numeric: tabular-nums;
+    color: var(--ts-color-primary);
+}
+
+.ts-att-progress-wrap {
+    margin-top: var(--ts-space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ts-space-1);
+}
+
+.ts-att-progress-bar {
+    width: 100%;
+    height: 8px;
+    background: var(--ts-color-surface-subtle);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.ts-att-progress-fill {
+    height: 100%;
+    background: var(--ts-color-primary);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+
+.ts-att-controls {
+    margin-top: var(--ts-space-4);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--ts-space-3);
+}
+
+.ts-att-mode-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ts-space-1);
+}
+
+.ts-field-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ts-color-text-muted);
+}
+
+.ts-select,
+.ts-input-sm {
+    height: 34px;
+    padding: 0 0.625rem;
+    border: 1px solid var(--ts-color-border-strong);
+    border-radius: var(--ts-radius-sm);
+    background: var(--ts-color-surface);
+    color: var(--ts-color-text);
+    font-size: 0.8125rem;
+}
+
+.ts-select:focus,
+.ts-input-sm:focus {
+    outline: none;
+    border-color: var(--ts-color-primary);
+}
+
+.ts-att-early-box,
+.ts-att-camera-panel {
+    margin-top: var(--ts-space-4);
+}
+
+.ts-att-early-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ts-space-2);
+}
+
+.ts-att-early-title {
+    margin: 0;
+    font-weight: 700;
+}
+
+.ts-att-early-actions {
+    display: flex;
+    gap: var(--ts-space-2);
+}
+
+.ts-att-camera-panel {
+    padding: var(--ts-space-4);
+    border: 1px solid var(--ts-color-border);
+    border-radius: var(--ts-radius-md);
+    background: var(--ts-color-surface-subtle);
+}
+
+.ts-att-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ts-space-2);
+}
+
+.ts-pagination {
+    margin-top: var(--ts-space-3);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ts-space-3);
+}

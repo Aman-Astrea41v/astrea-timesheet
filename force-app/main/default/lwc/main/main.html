@@ -5,9 +5,39 @@
 
     <template if:false={isMobile}>
         <c-toast></c-toast>
-        <c-login if:true={isLogin} onnavigate={navigatePage}></c-login>
-        <c-home-page if:true={isHome} onnavigate={navigatePage}></c-home-page>
-        <c-verify-email if:true={isVerifyMail} onnavigate={navigatePage}></c-verify-email>
-        <c-new-password if:true={isNewPassword} onnavigate={navigatePage}></c-new-password>
+
+        <template if:true={isBootstrapping}>
+            <div class="slds-is-relative" style="height: 100vh;">
+                <lightning-spinner alternative-text="Verifying session..." size="medium" variant="brand"></lightning-spinner>
+            </div>
+        </template>
+
+        <template if:false={isBootstrapping}>
+            <c-login if:true={isLogin} onnavigate={navigatePage} onauthenticated={handleAuthenticated}></c-login>
+            <c-activate-account if:true={isActivateAccount} onnavigate={navigatePage}></c-activate-account>
+            <c-verify-email if:true={isVerifyMail} onnavigate={navigatePage}></c-verify-email>
+            <c-new-password if:true={isNewPassword} reset-token={resetToken} onnavigate={navigatePage}></c-new-password>
+            <c-portal-shell
+                if:true={isHome}
+                employee-context={employeeContext}
+                portal-type="employee"
+                onlogout={handleAdminLogout}
+            ></c-portal-shell>
+
+            <template if:true={isAdminNotice}>
+                <div class="slds-p-around_large slds-align_absolute-center" style="min-height: 100vh; background: #f8fafc;">
+                    <div class="slds-box slds-theme_default slds-p-around_large" style="max-width: 520px; width: 100%; border-radius: 12px;">
+                        <h2 class="slds-text-heading_medium slds-m-bottom_small">Admin Session Authenticated</h2>
+                        <p class="slds-text-body_regular slds-m-bottom_medium">
+                            Signed in as <strong>{adminDisplayName}</strong> ({adminDisplayEmail}).
+                        </p>
+                        <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">
+                            Personal attendance and timesheet logging are disabled for Admin accounts. The full Admin Portal UI will be delivered in Phase 6.
+                        </p>
+                        <lightning-button variant="brand" label="Logout" onclick={handleAdminLogout}></lightning-button>
+                    </div>
+                </div>
+            </template>
+        </template>
     </template>
 </template>

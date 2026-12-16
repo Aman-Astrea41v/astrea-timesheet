@@ -1,84 +1,199 @@
-import { LightningElement,wire } from 'lwc';
-// User Class Imports
-import getUsers from "@salesforce/apex/Users.getUsers";
-import setLastLogin from "@salesforce/apex/Users.setLastLogin";
-
-import { showAlert, setCookies } from 'c/utils';
-import CryptoJS from "@salesforce/resourceUrl/CryptoJS";
-import { loadScript } from 'lightning/platformResourceLoader';
-import astreaLogo from "@salesforce/resourceUrl/astreaLogo";
+import { LightningElement, wire } from 'lwc';
+import loginApex from '@salesforce/apex/AuthController.login';
+import registerEmployee from '@salesforce/apex/AuthController.registerEmployee';
+import { showAlert, setSessionToken } from 'c/utils';
+import astreaLogo from '@salesforce/resourceUrl/astreaLogo';
 import { MessageContext } from 'lightning/messageService';
 
+const COMPANY_EMAIL_REGEX = /^[a-z0-9._%+-]+@astreait\.com$/;
 
 export default class Login extends LightningElement {
-    email;
-    password;
+    email = '';
+    password = '';
     isPassword = true;
     astreaLogo;
+
+    isSignupMode = false;
+    firstName = '';
+    lastName = '';
+    signupEmail = '';
+    signupPassword = '';
+    confirmPassword = '';
+
+    isSubmitting = false;
+    errorMessage = '';
 
     @wire(MessageContext)
     messageContext;
 
-    connectedCallback(){
-        loadScript(this, CryptoJS)
-        .then(() => {
-            console.log('CryptoJS loaded with AES');
-        })
-        .catch(error => console.error('Failed to load CryptoJS', error));
+    connectedCallback() {
         this.astreaLogo = astreaLogo;
     }
 
+    get passwordInputType() {
+        return this.isPassword ? 'password' : 'text';
+    }
 
-    setEmail(event){
+    get signInTabClass() {
+        return !this.isSignupMode ? 'mode-tab active' : 'mode-tab';
+    }
+
+    get signUpTabClass() {
+        return this.isSignupMode ? 'mode-tab active' : 'mode-tab';
+    }
+
+    switchToSignIn() {
+        this.isSignupMode = false;
+        this.errorMessage = '';
+    }
+
+    switchToSignUp() {
+        this.isSignupMode = true;
+        this.errorMessage = '';
+    }
+
+    setEmail(event) {
         this.email = event.target.value;
+        this.errorMessage = '';
     }
 
-    setPassword(event){
+    setPassword(event) {
         this.password = event.target.value;
+        this.errorMessage = '';
     }
 
-    async navigateToForgetPassword(){
-        let event = new CustomEvent('navigate', {detail: 'forgetPassword'});
-        this.dispatchEvent(event);
-        await setCookies('activeParent','forgetPassword');
+    setFirstName(event) {
+        this.firstName = event.target.value;
+        this.errorMessage = '';
     }
 
-    togglePassword(){
-        this.template.querySelector('.password-input').type = this.isPassword ? 'text' : 'password';
+    setLastName(event) {
+        this.lastName = event.target.value;
+        this.errorMessage = '';
+    }
+
+    setSignupEmail(event) {
+        this.signupEmail = event.target.value;
+        this.errorMessage = '';
+    }
+
+    setSignupPassword(event) {
+        this.signupPassword = event.target.value;
+        this.errorMessage = '';
+    }
+
+    setConfirmPassword(event) {
+        this.confirmPassword = event.target.value;
+        this.errorMessage = '';
+    }
+
+    togglePassword() {
         this.isPassword = !this.isPassword;
     }
 
-    async login(event){
-        try{
-            event.preventDefault();
-            const user = await getUsers({email:this.email});
-            if(user == null){
-                showAlert(this,'Error','Account does not exist','error');
-                return;
-            }
-            else{
-                if(user.Custom_user.Active__c == false){
-                    showAlert(this,'Error','You are Blocked by the Admin.','error');
-                }
-                else if(user.Custom_user.timesheetastrea__Password__c != this.password){
-                    showAlert(this,'Error','Incorrect password','error');
-                }
-                else{
-                    await setCookies('email',this.email);
-                    await setCookies('uid',user.Custom_user.Id);
-                    await setLastLogin({email:this.email});
-                    showAlert(this,'Success','Login successful','success');
-                    let event = new CustomEvent('navigate', {detail: 'home'});
-                    this.dispatchEvent(event);
-                    // To remember the page
-                    await setCookies('activeParent','home');
-                }
-            }
+    navigateToForgetPassword(event) {
+        event.preventDefault();
+        this.dispatchEvent(new CustomEvent('navigate', { detail: 'forgetPassword' }));
+    }
+
+    navigateToActivate(event) {
+        event.preventDefault();
+        this.dispatchEvent(new CustomEvent('navigate', { detail: 'activateAccount' }));
+    }
+
+    async login(event) {
+        event.preventDefault();
+        if (this.isSubmitting) {
+            return;
         }
-        catch(err){
-            console.error(err);
-            this.showAlert(this,'Error','Something went wrong','error');
+
+        const normalizedEmail = (this.email || '').trim().toLowerCase();
+        if (!normalizedEmail || !this.password) {
+            this.errorMessage = 'Please enter your email and password.';
+            return;
+        }
+
+        this.isSubmitting = true;
+        this.errorMessage = '';
+        try {
+            const res = await loginApex({ email: normalizedEmail, password: this.password });
+            if (res && res.success && res.sessionToken) {
+                setSessionToken(res.sessionToken);
+                this.password = '';
+                showAlert(this, 'Success', 'Login successful', 'success');
+                this.dispatchEvent(
+                    new CustomEvent('authenticated', {
+                        detail: {
+                            employee: res.employee,
+                            portalType: res.portalType
+                        }
+                    })
+                );
+            } else {
+                this.errorMessage = res?.message || 'Unable to sign in.';
+                showAlert(this, 'Error', this.errorMessage, 'error');
+            }
+        } catch (err) {
+            this.errorMessage = err?.body?.message || 'Something went wrong during sign in.';
+            showAlert(this, 'Error', this.errorMessage, 'error');
+        } finally {
+            this.isSubmitting = false;
         }
     }
 
+    async signup(event) {
+        event.preventDefault();
+        if (this.isSubmitting) {
+            return;
+        }
+
+        const cleanFirst = (this.firstName || '').trim();
+        const cleanLast = (this.lastName || '').trim();
+        const normalizedEmail = (this.signupEmail || '').trim().toLowerCase();
+
+        if (!cleanFirst || !cleanLast) {
+            this.errorMessage = 'First name and last name are required.';
+            return;
+        }
+        if (!COMPANY_EMAIL_REGEX.test(normalizedEmail)) {
+            this.errorMessage = 'Only @astreait.com email addresses are permitted to register.';
+            return;
+        }
+        if (!this.signupPassword || this.signupPassword.length < 15 || this.signupPassword.length > 128) {
+            this.errorMessage = 'Password must be between 15 and 128 characters.';
+            return;
+        }
+        if (this.signupPassword !== this.confirmPassword) {
+            this.errorMessage = 'Passwords do not match.';
+            return;
+        }
+
+        this.isSubmitting = true;
+        this.errorMessage = '';
+        try {
+            const res = await registerEmployee({
+                firstName: cleanFirst,
+                lastName: cleanLast,
+                email: normalizedEmail,
+                password: this.signupPassword
+            });
+            if (res && res.success) {
+                showAlert(this, 'Registration Submitted', res.message, 'success');
+                this.firstName = '';
+                this.lastName = '';
+                this.signupEmail = '';
+                this.signupPassword = '';
+                this.confirmPassword = '';
+                this.isSignupMode = false;
+            } else {
+                this.errorMessage = res?.message || 'Registration failed.';
+                showAlert(this, 'Error', this.errorMessage, 'error');
+            }
+        } catch (err) {
+            this.errorMessage = err?.body?.message || 'Unable to submit registration.';
+            showAlert(this, 'Error', this.errorMessage, 'error');
+        } finally {
+            this.isSubmitting = false;
+        }
+    }
 }

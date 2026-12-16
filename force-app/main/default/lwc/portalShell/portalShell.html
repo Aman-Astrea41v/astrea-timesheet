@@ -1,0 +1,127 @@
+<template>
+    <div class={shellContainerClass}>
+        <aside class="ts-sidebar" aria-label="Primary Navigation">
+            <div class="ts-sidebar-brand">
+                <div class="ts-brand-mark" aria-hidden="true">AT</div>
+                <template if:false={isCollapsed}>
+                    <div class="ts-brand-text">
+                        <span class="ts-brand-name">Astrea</span>
+                        <span class="ts-brand-sub">Timesheet Portal</span>
+                    </div>
+                </template>
+            </div>
+
+            <nav class="ts-nav-list" role="menubar" aria-orientation="vertical" onkeydown={handleNavKeyDown}>
+                <template for:each={navItems} for:item="item">
+                    <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        data-nav-id={item.id}
+                        class={item.cssClass}
+                        title={item.tooltip}
+                        aria-label={item.label}
+                        aria-current={item.ariaCurrent}
+                        onclick={handleNavClick}
+                    >
+                        <lightning-icon
+                            icon-name={item.iconName}
+                            size="x-small"
+                            alternative-text={item.label}
+                            class="ts-nav-icon"
+                        ></lightning-icon>
+                        <template if:false={isCollapsed}>
+                            <span class="ts-nav-label">{item.label}</span>
+                        </template>
+                    </button>
+                </template>
+            </nav>
+
+            <div class="ts-sidebar-footer">
+                <button
+                    type="button"
+                    class="ts-collapse-btn"
+                    data-action="toggle-sidebar"
+                    aria-expanded={isExpandedAria}
+                    aria-label={toggleButtonLabel}
+                    title={toggleButtonLabel}
+                    onclick={toggleSidebar}
+                >
+                    <lightning-icon
+                        icon-name={collapseIconName}
+                        size="x-small"
+                        alternative-text={toggleButtonLabel}
+                    ></lightning-icon>
+                    <template if:false={isCollapsed}>
+                        <span>Collapse sidebar</span>
+                    </template>
+                </button>
+            </div>
+        </aside>
+
+        <div class="ts-main-column">
+            <header class="ts-topbar">
+                <div class="ts-topbar-left">
+                    <span class="ts-topbar-context">{activePageLabel}</span>
+                    <span class="ts-topbar-date">{todayIstDisplay} IST</span>
+                </div>
+
+                <div class="ts-topbar-right">
+                    <button
+                        type="button"
+                        class="ts-user-pill"
+                        data-action="open-profile"
+                        title="Open profile"
+                        onclick={handleOpenProfile}
+                    >
+                        <span class="ts-avatar" aria-hidden="true">{userAbbreviation}</span>
+                        <span class="ts-user-meta">
+                            <span class="ts-user-name">{userDisplayName}</span>
+                            <span class="ts-user-role">{userRoleLabel}</span>
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="ts-btn ts-btn-sm ts-logout-btn"
+                        data-action="logout"
+                        disabled={isLoggingOut}
+                        onclick={handleLogout}
+                    >
+                        <lightning-icon icon-name="utility:logout" size="xx-small" alternative-text="Logout"></lightning-icon>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="ts-content" tabindex="-1">
+                <template if:true={isDashboard}>
+                    <c-employee-dashboard
+                        employee-context={employeeContext}
+                        onnavigatepage={handleChildNavigate}
+                    ></c-employee-dashboard>
+                </template>
+
+                <template if:true={isAttendance}>
+                    <c-employee-attendance
+                        employee-context={employeeContext}
+                    ></c-employee-attendance>
+                </template>
+
+                <template if:true={isTimesheet}>
+                    <c-employee-timesheet
+                        employee-context={employeeContext}
+                    ></c-employee-timesheet>
+                </template>
+
+                <template if:true={isReports}>
+                    <c-report></c-report>
+                </template>
+
+                <template if:true={isProfile}>
+                    <c-profile></c-profile>
+                </template>
+            </main>
+        </div>
+    </div>
+</template>

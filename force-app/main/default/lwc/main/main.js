@@ -1,12 +1,17 @@
 import { LightningElement, track, wire } from 'lwc';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
 import MY_CHANNEL from '@salesforce/messageChannel/MyChannel__c';
-import { getCookies, setCookies, removeCookies } from 'c/utils';
+import validateSession from '@salesforce/apex/AuthController.validateSession';
+import logoutApex from '@salesforce/apex/AuthController.logout';
+import { getSessionToken, clearSessionState, showAlert } from 'c/utils';
 
 export default class Main extends LightningElement {
     @track width = window.innerWidth;
     @track isMobile = this.isMobileDevice();
-    @track currentPage = this.isMobile ? 'noAccess' : 'login';
+    @track currentPage = 'login';
+    @track isBootstrapping = false;
+    @track employeeContext = null;
+    resetToken = null;
 
     subscription;
     boundUpdateWidth;
@@ -14,7 +19,7 @@ export default class Main extends LightningElement {
     @wire(MessageContext)
     messageContext;
 
-    connectedCallback() {
+    async connectedCallback() {
         if (!this.subscription) {
             this.subscription = subscribe(
                 this.messageContext,
@@ -26,17 +31,65 @@ export default class Main extends LightningElement {
         this.boundUpdateWidth = this.updateWidth.bind(this);
         window.addEventListener('resize', this.boundUpdateWidth);
 
-        this.updateWidth();
+        this.isMobile = this.isMobileDevice();
+        if (this.isMobile) {
+            this.currentPage = 'noAccess';
+            return;
+        }
+
+        await this.bootstrapApplication();
     }
 
     disconnectedCallback() {
         window.removeEventListener('resize', this.boundUpdateWidth);
-
         if (this.subscription) {
             unsubscribe(this.subscription);
             this.subscription = null;
         }
+    }
 
+    async bootstrapApplication() {
+        const params = new URLSearchParams(window.location.search);
+        const action = params.get('action');
+        const tokenParam = params.get('token');
+
+        if (action === 'resetPassword' && tokenParam) {
+            // Strip sensitive reset credential from browser URL immediately
+            this.resetToken = tokenParam;
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+            this.currentPage = 'newPassword';
+            return;
+        }
+
+        const sessionToken = getSessionToken();
+        if (!sessionToken) {
+            clearSessionState();
+            this.currentPage = 'login';
+            return;
+        }
+
+        this.isBootstrapping = true;
+        try {
+            const res = await validateSession({ sessionToken });
+            if (res && res.valid && res.employee) {
+                this.employeeContext = res.employee;
+                this.currentPage = res.portalType === 'admin' ? 'adminNotice' : 'home';
+            } else {
+                clearSessionState();
+                this.employeeContext = null;
+                this.currentPage = 'login';
+                showAlert(this, 'Session Expired', 'Please sign in again.', 'warning');
+            }
+        } catch (err) {
+            clearSessionState();
+            this.employeeContext = null;
+            this.currentPage = 'login';
+            showAlert(this, 'Session Expired', 'Please sign in again.', 'warning');
+        } finally {
+            this.isBootstrapping = false;
+        }
     }
 
     isMobileDevice() {
@@ -51,38 +104,84 @@ export default class Main extends LightningElement {
 
     updateWidth() {
         this.width = window.innerWidth;
-
         this.isMobile = this.isMobileDevice();
-
         if (this.isMobile) {
             this.currentPage = 'noAccess';
-            return;
         }
-
-        if (this.currentPage === 'newPassword') {
-            return;
-        }
-
-        const activePage = getCookies('activeParent');
-        this.currentPage = activePage || 'login';
     }
 
-    handleMessage(message) {
-        if (message.type === 'PAGE' && !this.isMobile) {
+    async handleMessage(message) {
+        if (this.isMobile) {
+            return;
+        }
+        if (message.type === 'SESSION_EXPIRED') {
+            clearSessionState();
+            this.employeeContext = null;
+            this.currentPage = 'login';
+        } else if (message.type === 'PAGE') {
+            if (message.page === 'login') {
+                const token = getSessionToken();
+                if (token) {
+                    try {
+                        await logoutApex({ sessionToken: token });
+                    } catch (e) {
+                        // Ignore logout network failures after clearing local state
+                    }
+                }
+                clearSessionState();
+                this.employeeContext = null;
+            }
             this.currentPage = message.page;
         }
     }
 
-    navigatePage(event) {
-        this.currentPage = event.detail;
+    handleAuthenticated(event) {
+        const detail = event.detail || {};
+        this.employeeContext = detail.employee || null;
+        this.currentPage = detail.portalType === 'admin' ? 'adminNotice' : 'home';
     }
 
+    navigatePage(event) {
+        const target = event.detail;
+        if (target === 'login') {
+            this.resetToken = null;
+        }
+        this.currentPage = target;
+    }
+
+    async handleAdminLogout() {
+        const token = getSessionToken();
+        if (token) {
+            try {
+                await logoutApex({ sessionToken: token });
+            } catch (e) {
+                // Ignore
+            }
+        }
+        clearSessionState();
+        this.employeeContext = null;
+        this.currentPage = 'login';
+    }
+
+    get adminDisplayName() {
+        return this.employeeContext?.name || 'Administrator';
+    }
+
+    get adminDisplayEmail() {
+        return this.employeeContext?.email || '';
+    }
 
     get isLogin() {
         return !this.isMobile && this.currentPage === 'login';
     }
+    get isActivateAccount() {
+        return !this.isMobile && this.currentPage === 'activateAccount';
+    }
     get isHome() {
-        return !this.isMobile && this.currentPage === 'home';
+        return !this.isMobile && this.currentPage === 'home' && !this.employeeContext?.isAdmin;
+    }
+    get isAdminNotice() {
+        return !this.isMobile && this.currentPage === 'adminNotice' && this.employeeContext?.isAdmin;
     }
     get isVerifyMail() {
         return !this.isMobile && this.currentPage === 'forgetPassword';

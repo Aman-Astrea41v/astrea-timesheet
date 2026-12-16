@@ -1,127 +1,269 @@
 <template>
-    <div id="profile" class="page">
+    <div class="ts-page">
+        <header class="ts-page-header">
+            <div>
+                <h1 class="ts-page-title">Profile &amp; Security</h1>
+                <p class="ts-page-subtitle">Personal contact details and account password management</p>
+            </div>
+        </header>
 
-        <div class="loader" if:true={isLoading}>
-            <lightning-spinner
-                alternative-text="Loading..."
-                size="medium"
-                variant="brand">
-            </lightning-spinner>
-        </div>
+        <template if:true={isLoading}>
+            <div class="ts-card ts-prof-loading" role="status" aria-live="polite">
+                <lightning-spinner alternative-text="Loading profile..." size="small" variant="brand"></lightning-spinner>
+                <span>Loading profile details...</span>
+            </div>
+        </template>
 
-            <div class="profile-container" if:false={isLoading}>
-                <div class="profile-card">
-                    <div class="profile-header">
-                        <div class="profile-avatar">{user.abbreviation}</div>
-                        <div class="profile-name">{user.fullname}</div>
-                        <div class="profile-role">Software Developer</div>
-                    </div>
-                    <form class="profile-form">
-                        <div class="form-group">
-                            <label class="form-label">User Id</label>
-                            <input type="text" class="form-control" value={user.Id} readonly data-field="Id"> 
+        <section class="ts-card" aria-label="Employee Identity Summary">
+            <div class="ts-prof-header-row">
+                <div class="ts-prof-identity">
+                    <div class="ts-prof-avatar" aria-hidden="true">{user.abbreviation}</div>
+                    <div>
+                        <h2 class="ts-prof-name">{user.fullname}</h2>
+                        <p class="ts-prof-email">{user.email}</p>
+                        <div class="ts-prof-badges">
+                            <span class="ts-badge ts-badge-info">Role: {user.role}</span>
+                            <template if:true={user.Id}>
+                                <span class="ts-badge">Employee #{user.Id}</span>
+                            </template>
+                            <template if:true={user.batch}>
+                                <span class="ts-badge">Batch {user.batch}</span>
+                            </template>
                         </div>
-                        <div class="form-group">
-                            <label class="form-label">Batch</label>
-                            <input type="text" class="form-control" value={user.batch} readonly data-field="batch">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">First Name</label>
-                            <input type="text" class="form-control" value={user.fname} readonly data-field="fname"> 
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Last Name</label>
-                            <input type="text" class="form-control" value={user.lname} readonly data-field="lname">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Email Address</label>
-                            <input type="email" class="form-control" value={user.email} readonly data-field="email">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Phone Number</label>
-                            <input type="tel" class="form-control" value={user.phone} readonly={cannotEdit} onchange={updateField} data-field="phone" max="10">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">College Name</label>
-                            <select 
-                                class="form-select" 
-                                onchange={updateField} 
-                                disabled={cannotEdit} data-field="collegeName">
-                                <template for:each={collegeWithSelection} for:item="college">
-                                    <option 
-                                        key={college.value} 
-                                        value={college.value} 
-                                        selected={college.selected}>
-                                        {college.label}
-                                    </option>
-                                </template>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Street Address</label>
-                            <input type="text" class="form-control" value={user.street} readonly={cannotEdit} onchange={updateField} data-field="street">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Pin Code</label>
-                            <input type="text" class="form-control" value={user.pinCode} readonly={cannotEdit} onchange={updateField} data-field="pinCode" max="6">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">City</label>
-                            <select 
-                                class="form-select" 
-                                onchange={handleCityChange} 
-                                disabled={cannotEdit}>
-                                <template for:each={cityWithSelection} for:item="city">
-                                    <option 
-                                        key={city.value} 
-                                        value={city.value} 
-                                        selected={city.selected}>
-                                        {city.label}
-                                    </option>
-                                </template>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">State</label>
-                            <select 
-                                class="form-select" 
-                                onchange={handleStateChange} 
-                                disabled={cannotEdit}>
-                                <template for:each={statesWithSelection} for:item="state">
-                                    <option 
-                                        key={state.value} 
-                                        value={state.value} 
-                                        selected={state.selected}>
-                                        {state.label}
-                                    </option>
-                                </template>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Country</label>
-                             <select 
-                                class="form-select" 
-                                disabled
-                                >
-                                <template for:each={countries} for:item="country">
-                                    <option 
-                                        key={country.value} 
-                                        value={country.value}
-                                        selected
-                                        >
-                                        {country.label}
-                                    </option>
-                                </template>
-                            </select>
-                        </div>
-
-                    </form>
-                    <div class="btn-container">
-                        <button class="btn btn-primary" onclick={updateProfile}>{editButtonText}</button>
-                        <button if:false={cannotEdit} class="btn btn-primary" onclick={cancelEdit}>Cancel</button>
                     </div>
                 </div>
+
+                <div class="ts-prof-actions">
+                    <button
+                        type="button"
+                        class="ts-btn ts-btn-primary btn-primary"
+                        data-action="toggle-edit"
+                        disabled={isLoading}
+                        onclick={updateProfile}
+                    >
+                        {editButtonText}
+                    </button>
+                    <template if:false={cannotEdit}>
+                        <button
+                            type="button"
+                            class="ts-btn"
+                            data-action="cancel-edit"
+                            disabled={isLoading}
+                            onclick={cancelEdit}
+                        >
+                            Cancel
+                        </button>
+                    </template>
+                </div>
             </div>
+        </section>
+
+        <div class="ts-prof-grid">
+            <section class="ts-card" aria-label="Personal and Academic Information">
+                <div class="ts-card-header">
+                    <h2 class="ts-card-title">Personal &amp; Contact Information</h2>
+                </div>
+
+                <div class="ts-prof-form-grid">
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="prof-fname">First Name</label>
+                        <input id="prof-fname" type="text" class="ts-input ts-input-ro" value={user.fname} readonly />
+                    </div>
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="prof-lname">Last Name</label>
+                        <input id="prof-lname" type="text" class="ts-input ts-input-ro" value={user.lname} readonly />
+                    </div>
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="prof-phone">Phone (10 digits) *</label>
+                        <input
+                            id="prof-phone"
+                            type="text"
+                            class="ts-input"
+                            data-field="phone"
+                            value={user.phone}
+                            disabled={cannotEdit}
+                            onchange={updateField}
+                        />
+                    </div>
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="prof-college">College</label>
+                        <select
+                            id="prof-college"
+                            class="ts-input"
+                            data-field="collegeName"
+                            disabled={cannotEdit}
+                            onchange={updateField}
+                        >
+                            <template for:each={collegeWithSelection} for:item="clg">
+                                <option key={clg.value} value={clg.value} selected={clg.selected}>{clg.label}</option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <section class="ts-card" aria-label="Address Details">
+                <div class="ts-card-header">
+                    <h2 class="ts-card-title">Address Details</h2>
+                    <template if:true={locationLookupFallback}>
+                        <span class="ts-stat-meta">Directory lookup offline; enter state/city manually</span>
+                    </template>
+                </div>
+
+                <div class="ts-prof-form-grid">
+                    <div class="ts-form-field ts-form-span-all">
+                        <label class="ts-field-label" for="prof-street">Street Address</label>
+                        <input
+                            id="prof-street"
+                            type="text"
+                            class="ts-input"
+                            data-field="street"
+                            value={user.street}
+                            disabled={cannotEdit}
+                            onchange={updateField}
+                        />
+                    </div>
+
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="prof-country">Country</label>
+                        <input id="prof-country" type="text" class="ts-input ts-input-ro" value="India" readonly />
+                    </div>
+
+                    <div class="ts-form-field">
+                        <template if:true={hasStatesList}>
+                            <label class="ts-field-label" for="prof-state-select">State</label>
+                            <select
+                                id="prof-state-select"
+                                class="ts-input"
+                                data-field="state"
+                                disabled={cannotEdit}
+                                onchange={handleStateChange}
+                            >
+                                <template for:each={statesWithSelection} for:item="st">
+                                    <option key={st.value} value={st.value} selected={st.selected}>{st.label}</option>
+                                </template>
+                            </select>
+                        </template>
+                        <template if:false={hasStatesList}>
+                            <label class="ts-field-label" for="prof-state-text">State</label>
+                            <input
+                                id="prof-state-text"
+                                type="text"
+                                class="ts-input"
+                                data-field="state"
+                                value={user.state}
+                                disabled={cannotEdit}
+                                onchange={updateField}
+                            />
+                        </template>
+                    </div>
+
+                    <div class="ts-form-field">
+                        <template if:true={hasCitiesList}>
+                            <label class="ts-field-label" for="prof-city-select">City</label>
+                            <select
+                                id="prof-city-select"
+                                class="ts-input"
+                                data-field="city"
+                                disabled={cannotEdit}
+                                onchange={handleCityChange}
+                            >
+                                <template for:each={cityWithSelection} for:item="ct">
+                                    <option key={ct.value} value={ct.value} selected={ct.selected}>{ct.label}</option>
+                                </template>
+                            </select>
+                        </template>
+                        <template if:false={hasCitiesList}>
+                            <label class="ts-field-label" for="prof-city-text">City</label>
+                            <input
+                                id="prof-city-text"
+                                type="text"
+                                class="ts-input"
+                                data-field="city"
+                                value={user.city}
+                                disabled={cannotEdit}
+                                onchange={updateField}
+                            />
+                        </template>
+                    </div>
+
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="prof-pin">Postal Code (6 digits) *</label>
+                        <input
+                            id="prof-pin"
+                            type="text"
+                            class="ts-input"
+                            data-field="pinCode"
+                            value={user.pinCode}
+                            disabled={cannotEdit}
+                            onchange={updateField}
+                        />
+                    </div>
+                </div>
+            </section>
         </div>
 
+        <section class="ts-card" aria-label="Change Account Password">
+            <div class="ts-card-header">
+                <div>
+                    <h2 class="ts-card-title">Change Password</h2>
+                    <p class="ts-page-subtitle">
+                        New passwords require 15 to 128 characters (passphrases allowed). Updating your password signs out active sessions.
+                    </p>
+                </div>
+            </div>
+
+            <div class="ts-prof-pwd-grid">
+                <div class="ts-form-field">
+                    <label class="ts-field-label" for="prof-curr-pwd">Current Password</label>
+                    <input
+                        id="prof-curr-pwd"
+                        type="password"
+                        class="ts-input"
+                        data-pwd-field="currentPassword"
+                        value={passwordForm.currentPassword}
+                        onchange={handlePasswordInput}
+                    />
+                </div>
+                <div class="ts-form-field">
+                    <label class="ts-field-label" for="prof-new-pwd">New Password (15-128 chars)</label>
+                    <input
+                        id="prof-new-pwd"
+                        type="password"
+                        class="ts-input"
+                        data-pwd-field="newPassword"
+                        value={passwordForm.newPassword}
+                        onchange={handlePasswordInput}
+                    />
+                </div>
+                <div class="ts-form-field">
+                    <label class="ts-field-label" for="prof-confirm-pwd">Confirm New Password</label>
+                    <input
+                        id="prof-confirm-pwd"
+                        type="password"
+                        class="ts-input"
+                        data-pwd-field="confirmPassword"
+                        value={passwordForm.confirmPassword}
+                        onchange={handlePasswordInput}
+                    />
+                </div>
+            </div>
+
+            <template if:true={passwordError}>
+                <div class="ts-alert ts-alert-danger ts-m-top" role="alert">{passwordError}</div>
+            </template>
+
+            <div class="ts-prof-pwd-actions">
+                <button
+                    type="button"
+                    class="ts-btn ts-btn-primary"
+                    data-action="change-password"
+                    disabled={isChangingPassword}
+                    onclick={handleChangePassword}
+                >
+                    {changePasswordButtonLabel}
+                </button>
+            </div>
+        </section>
+    </div>
 </template>

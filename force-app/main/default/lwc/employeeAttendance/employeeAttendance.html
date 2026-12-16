@@ -1,0 +1,258 @@
+<template>
+    <div class="ts-page">
+        <header class="ts-page-header">
+            <div>
+                <h1 class="ts-page-title">Attendance</h1>
+                <p class="ts-page-subtitle">
+                    Daily verification &amp; attendance history ({todayReadable} IST)
+                </p>
+            </div>
+            <span class="ts-badge ts-badge-info">Laptop Photo Verification Required</span>
+        </header>
+
+        <template if:true={isLoading}>
+            <div class="ts-card ts-att-loading" role="status" aria-live="polite">
+                <lightning-spinner alternative-text="Loading attendance..." size="small" variant="brand"></lightning-spinner>
+                <span>Loading attendance status...</span>
+            </div>
+        </template>
+
+        <section class="ts-card" aria-label="Today Attendance Status">
+            <div class="ts-card-header">
+                <h2 class="ts-card-title">Today's Status</h2>
+                <span class={statusBadgeClass}>{statusLabel}</span>
+            </div>
+
+            <div class="ts-att-summary-grid">
+                <div class="ts-att-metric">
+                    <span class="ts-stat-label">Punch In</span>
+                    <span class="ts-att-metric-val">{punchInDisplay}</span>
+                </div>
+                <div class="ts-att-metric">
+                    <span class="ts-stat-label">Punch Out</span>
+                    <span class="ts-att-metric-val">{punchOutDisplay}</span>
+                </div>
+                <div class="ts-att-metric">
+                    <span class="ts-stat-label">Work Location</span>
+                    <span class="ts-att-metric-val">{workLocationDisplay}</span>
+                </div>
+                <div class="ts-att-metric">
+                    <span class="ts-stat-label">Elapsed / Worked</span>
+                    <span class="ts-att-metric-val ts-att-timer">{elapsedDisplay}</span>
+                </div>
+                <div class="ts-att-metric">
+                    <span class="ts-stat-label">Daily Target</span>
+                    <span class="ts-att-metric-val">{requiredDurationDisplay}</span>
+                </div>
+            </div>
+
+            <div class="ts-att-progress-wrap" aria-label="Daily target progress">
+                <div class="ts-att-progress-bar">
+                    <div class="ts-att-progress-fill" style={progressBarStyle}></div>
+                </div>
+                <span class="ts-stat-meta">{progressSummaryText}</span>
+            </div>
+
+            <template if:true={showControls}>
+                <div class="ts-att-controls">
+                    <template if:true={canPunchIn}>
+                        <div class="ts-att-mode-group">
+                            <label class="ts-field-label" for="att-work-mode">Work Mode</label>
+                            <select
+                                id="att-work-mode"
+                                data-field="workMode"
+                                class="ts-select"
+                                disabled={isSubmitting}
+                                onchange={handleWorkModeChange}
+                            >
+                                <template for:each={workModeSelectOptions} for:item="opt">
+                                    <option key={opt.value} value={opt.value} selected={opt.selected}>{opt.label}</option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="ts-btn ts-btn-primary"
+                            data-action="punch-in"
+                            disabled={isSubmitting}
+                            onclick={handleStartPunchIn}
+                        >
+                            Punch In with Photo
+                        </button>
+                    </template>
+
+                    <template if:true={canPunchOut}>
+                        <button
+                            type="button"
+                            class="ts-btn ts-btn-danger"
+                            data-action="punch-out"
+                            disabled={isSubmitting}
+                            onclick={handleStartPunchOut}
+                        >
+                            Punch Out with Photo
+                        </button>
+                    </template>
+
+                    <template if:true={isCompletedToday}>
+                        <div class="ts-alert ts-alert-info">
+                            Today's attendance cycle is complete. You can continue updating today's timesheet entries.
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <template if:true={showEarlyConfirm}>
+                <div class="ts-alert ts-alert-warning ts-att-early-box" role="alert">
+                    <p class="ts-att-early-title">Confirm Early Punch Out</p>
+                    <p>
+                        You have completed <strong>{workedDurationReadable}</strong> out of the required
+                        <strong>{requiredDurationDisplay}</strong> today ({remainingReadable} remaining).
+                        Continuing will flag today's attendance as Early Out.
+                    </p>
+                    <div class="ts-att-early-actions">
+                        <button
+                            type="button"
+                            class="ts-btn ts-btn-danger ts-btn-sm"
+                            data-action="confirm-early-punch-out"
+                            onclick={confirmEarlyPunchOut}
+                        >
+                            Proceed to Verification Photo
+                        </button>
+                        <button
+                            type="button"
+                            class="ts-btn ts-btn-sm"
+                            data-action="cancel-early-punch-out"
+                            onclick={cancelEarlyPunchOut}
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </template>
+
+            <template if:true={showCameraModal}>
+                <div class="ts-att-camera-panel" role="region" aria-label="Mandatory Photo Verification">
+                    <div class="ts-card-header">
+                        <h3 class="ts-card-title">{cameraHeading}</h3>
+                        <span class="ts-badge ts-badge-warning">Photo Required</span>
+                    </div>
+                    <c-video-capture
+                        punchstatus={pendingPhotoAction}
+                        oncaptured={handlePhotoCaptured}
+                        oncancel={handlePhotoCancelled}
+                    ></c-video-capture>
+                </div>
+            </template>
+        </section>
+
+        <section class="ts-card" aria-label="Personal Attendance History">
+            <div class="ts-card-header">
+                <div>
+                    <h2 class="ts-card-title">Attendance History</h2>
+                    <p class="ts-page-subtitle">Read-only personal records ({historySummaryText})</p>
+                </div>
+                <div class="ts-att-filters">
+                    <input
+                        type="date"
+                        class="ts-input-sm"
+                        aria-label="Start Date"
+                        data-filter="startDate"
+                        value={filterStartDate}
+                        onchange={handleFilterChange}
+                    />
+                    <input
+                        type="date"
+                        class="ts-input-sm"
+                        aria-label="End Date"
+                        data-filter="endDate"
+                        value={filterEndDate}
+                        onchange={handleFilterChange}
+                    />
+                    <select
+                        class="ts-input-sm"
+                        aria-label="Filter by Status"
+                        data-filter="status"
+                        onchange={handleFilterChange}
+                    >
+                        <template for:each={statusFilterOptions} for:item="opt">
+                            <option key={opt.value} value={opt.value} selected={opt.selected}>{opt.label}</option>
+                        </template>
+                    </select>
+                    <select
+                        class="ts-input-sm"
+                        aria-label="Filter by Work Mode"
+                        data-filter="workMode"
+                        onchange={handleFilterChange}
+                    >
+                        <template for:each={workModeFilterOptions} for:item="opt">
+                            <option key={opt.value} value={opt.value} selected={opt.selected}>{opt.label}</option>
+                        </template>
+                    </select>
+                    <button type="button" class="ts-btn ts-btn-sm" data-action="apply-filters" onclick={handleApplyFilters}>
+                        Apply
+                    </button>
+                </div>
+            </div>
+
+            <template if:true={hasHistoryRecords}>
+                <div class="ts-table-wrap">
+                    <table class="ts-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Day</th>
+                                <th>Location</th>
+                                <th>Punch In</th>
+                                <th>Punch Out</th>
+                                <th>Worked</th>
+                                <th>Logged Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={historyRows} for:item="row">
+                                <tr key={row.id}>
+                                    <td>{row.workDateDisplay}</td>
+                                    <td>{row.dayName}</td>
+                                    <td>{row.workLocation}</td>
+                                    <td>{row.punchInDisplay}</td>
+                                    <td>{row.punchOutDisplay}</td>
+                                    <td>{row.workedDisplay}</td>
+                                    <td>{row.loggedDisplay}</td>
+                                    <td><span class={row.badgeClass}>{row.statusLabel}</span></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="ts-pagination" if:true={showPagination}>
+                    <button
+                        type="button"
+                        class="ts-btn ts-btn-sm"
+                        data-action="prev-page"
+                        disabled={isFirstPage}
+                        onclick={handlePrevPage}
+                    >
+                        Previous
+                    </button>
+                    <span class="ts-stat-meta">Page {pageNumber} of {totalPages} ({totalRecords} records)</span>
+                    <button
+                        type="button"
+                        class="ts-btn ts-btn-sm"
+                        data-action="next-page"
+                        disabled={isLastPage}
+                        onclick={handleNextPage}
+                    >
+                        Next
+                    </button>
+                </div>
+            </template>
+
+            <template if:false={hasHistoryRecords}>
+                <div class="ts-empty">No attendance records matched the selected date range and filters.</div>
+            </template>
+        </section>
+    </div>
+</template>

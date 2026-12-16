@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>AuthService</members>
+        <members>AuthServiceTest</members>
+        <members>AuthzService</members>
+        <members>DriveIntegration</members>
+        <members>EndpointSecurityTest</members>
+        <members>ExternalAPICalls</members>
+        <members>Reports</members>
+        <members>Tasks</members>
+        <members>TimeZoneUtil</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>employeeAttendance</members>
+        <members>employeeDashboard</members>
+        <members>employeeTimesheet</members>
+        <members>main</members>
+        <members>portalShell</members>
+        <members>portalTokens</members>
+        <members>profile</members>
+        <members>report</members>
+        <members>utils</members>
+        <members>videoCapture</members>
+        <name>LightningComponentBundle</name>
+    </types>
+    <version>64.0</version>
+</Package>

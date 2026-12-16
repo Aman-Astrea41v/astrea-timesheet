@@ -1,0 +1,81 @@
+@import 'c/portalTokens';
+
+.ts-vc-shell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ts-space-3);
+}
+
+.ts-vc-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ts-space-2);
+    padding: var(--ts-space-4);
+    background: var(--ts-color-surface-subtle);
+    border-radius: var(--ts-radius-md);
+}
+
+.ts-vc-loading-text {
+    font-size: 0.8125rem;
+    color: var(--ts-color-text-muted);
+    font-weight: 500;
+}
+
+.ts-vc-stage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ts-space-3);
+}
+
+.ts-vc-hint {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--ts-color-text-muted);
+}
+
+.ts-vc-frame {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    border-radius: var(--ts-radius-md);
+    overflow: hidden;
+    border: 1px solid var(--ts-color-border);
+    background: #0f172a;
+    aspect-ratio: 4 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ts-vc-video,
+.ts-vc-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.ts-vc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--ts-space-2);
+}
+
+.ts-vc-error {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ts-space-2);
+}
+
+.ts-vc-error-title {
+    margin: 0;
+    font-weight: 700;
+}
+
+.ts-vc-error-msg {
+    margin: 0;
+}

@@ -1,41 +1,38 @@
 <template>
     <div class="wrapper">
-
         <div class="verification-container">
-            <h1>Verify Your Email</h1>
-            <p class="subtitle">Enter your email address to receive a verification code</p>
-            
-            <div if:false={isOTP}>
-            
+            <h1>Reset Password</h1>
+            <p class="subtitle">Enter your @astreait.com email address to receive a single-use password reset link.</p>
+
+            <template if:false={requestSubmitted}>
                 <div class="form-group">
                     <label for="email">Email Address</label>
-                    <input type="email" id="email" placeholder="Enter your email address" oninput={handleEmailChange}>
-                    <label for="email" style="color: red;">{error}</label>
+                    <input
+                        type="email"
+                        id="email"
+                        class="plain-input"
+                        placeholder="name@astreait.com"
+                        value={email}
+                        oninput={handleEmailChange}
+                    />
+                    <template if:true={error}>
+                        <div style="color: #b91c1c; font-size: 13px; margin-top: 6px;">{error}</div>
+                    </template>
                 </div>
-                
-                <button id="verifyBtn" onclick={sendOTP} disabled={otpRelax}>{otpBtnLabel}</button>
-                
-                <div class="login-page">
-                    <a onclick={gotoLogin}>Go to Login</a>
-                </div>
+
+                <button id="verifyBtn" type="button" onclick={sendResetLink} disabled={isSendDisabled}>
+                    <template if:true={isSubmitting}>Sending...</template>
+                    <template if:false={isSubmitting}>Send Reset Link</template>
+                </button>
+            </template>
+
+            <template if:true={requestSubmitted}>
+                <div class="email-display">{confirmationMessage}</div>
+            </template>
+
+            <div class="login-page">
+                <a href="#" onclick={gotoLogin}>&larr; Back to Sign In</a>
             </div>
-
-            <div class="otp-section" id="otpSection" if:true={isOTP}>
-                <div class="email-display" id="emailDisplay">{email}</div>
-                
-                <div class="form-group">
-                    <label for="otp">Verification Code</label>
-                    <input type="text" id="otp" class="otp-input" placeholder="000000" maxlength="6" oninput={handleOTPChange} required>
-                </div>
-                
-                <button id="submitBtn" onclick={verifyOTP}>Verify Code</button>
-
-                <div class="login-page">
-                    <a onclick={updateEmail}>Update Email</a>
-                </div>
-
-            </div>
-        
         </div>
     </div>
 </template>

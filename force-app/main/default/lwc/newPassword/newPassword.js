@@ -1,72 +1,100 @@
-import { LightningElement,wire } from 'lwc';
-import { setCookies,getCookies, showAlert, removeCookies } from 'c/utils';
-import resetUserPassword from '@salesforce/apex/Users.resetUserPassword';
-import CryptoJS from "@salesforce/resourceUrl/CryptoJS";
-import { loadScript } from 'lightning/platformResourceLoader';
+import { LightningElement, api, wire } from 'lwc';
 import { MessageContext } from 'lightning/messageService';
+import validateResetToken from '@salesforce/apex/AuthController.validateResetToken';
+import completePasswordReset from '@salesforce/apex/AuthController.completePasswordReset';
+import { showAlert } from 'c/utils';
 
 export default class NewPassword extends LightningElement {
-    password;
-    conPassword;
+    @api resetToken;
+
+    password = '';
+    conPassword = '';
     error = '';
+    isValidating = true;
+    isTokenValid = false;
+    isSubmitting = false;
 
     @wire(MessageContext)
     messageContext;
 
-    connectedCallback(){
-        loadScript(this, CryptoJS)
-        .then(() => {
-            console.log('CryptoJS loaded with AES');
-        })
-        .catch(error => console.error('Failed to load CryptoJS', error));
-
+    async connectedCallback() {
+        await this.verifyLink();
     }
 
-    handlePasswordChange(event){
+    async verifyLink() {
+        if (!this.resetToken) {
+            this.isValidating = false;
+            this.isTokenValid = false;
+            this.error = 'Missing or invalid password reset link.';
+            return;
+        }
+
+        try {
+            const res = await validateResetToken({ resetToken: this.resetToken });
+            this.isTokenValid = Boolean(res && res.success);
+            if (!this.isTokenValid) {
+                this.error = res?.message || 'Invalid or expired password reset link.';
+            }
+        } catch (err) {
+            this.isTokenValid = false;
+            this.error = err?.body?.message || 'Invalid or expired password reset link.';
+        } finally {
+            this.isValidating = false;
+        }
+    }
+
+    handlePasswordChange(event) {
         this.password = event.target.value;
         this.error = '';
     }
 
-    handleConPasswordChange(event){
+    handleConPasswordChange(event) {
         this.conPassword = event.target.value;
         this.error = '';
     }
 
-
-    async resetPassword(event){
+    async resetPassword(event) {
         event.preventDefault();
-        try{
-            if(this.password != this.conPassword){
-                await showAlert(this,'Error','Passwords do not match','error');
-            }
-            else{
-                const encryptionKey = "timeSheetKey@431";
-                let encryptedMail = await getCookies('resetEmail');
-                let email = window.CryptoJS.AES.decrypt(encryptedMail,encryptionKey).toString(window.CryptoJS.enc.Utf8);
-                this.error = '';
-                let response = resetUserPassword({
-                    email: email,
-                    newPassword: this.password
-                })
-                if(response){
-                    await removeCookies('resetEmail');
-                    await showAlert(this,'Success','Password reset successfully','success');
-                    this.gotoLogin();
-                }
-                else{
-                    await showAlert(this,'Error','Error resetting password','error');
-                }
-            }
+        if (this.isSubmitting || !this.isTokenValid) {
+            return;
         }
-        catch(err){
-            console.log('Error in resetting password: ',JSON.stringify(err));
-            await showAlert(this,'Error','Error resetting password','error');
+        if (!this.password || this.password.length < 15 || this.password.length > 128) {
+            this.error = 'Password must be between 15 and 128 characters.';
+            showAlert(this, 'Error', this.error, 'error');
+            return;
+        }
+        if (this.password !== this.conPassword) {
+            this.error = 'Passwords do not match.';
+            showAlert(this, 'Error', this.error, 'error');
+            return;
+        }
+
+        this.isSubmitting = true;
+        this.error = '';
+        try {
+            const res = await completePasswordReset({
+                resetToken: this.resetToken,
+                newPassword: this.password
+            });
+            if (res && res.success) {
+                this.password = '';
+                this.conPassword = '';
+                showAlert(this, 'Success', res.message, 'success');
+                this.dispatchEvent(new CustomEvent('navigate', { detail: 'login' }));
+            } else {
+                this.error = res?.message || 'Error resetting password.';
+                showAlert(this, 'Error', this.error, 'error');
+            }
+        } catch (err) {
+            this.error = err?.body?.message || 'Error resetting password.';
+            showAlert(this, 'Error', this.error, 'error');
+        } finally {
+            this.isSubmitting = false;
         }
     }
 
-    gotoLogin(){
-        let event = new CustomEvent('navigate', {detail: 'login'});
-        this.dispatchEvent(event);
-        setCookies('activeParent','login');
+    gotoLogin(event) {
+        event.preventDefault();
+        this.dispatchEvent(new CustomEvent('navigate', { detail: 'login' }));
     }
 }

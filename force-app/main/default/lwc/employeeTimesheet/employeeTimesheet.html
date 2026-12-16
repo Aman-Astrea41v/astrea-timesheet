@@ -1,0 +1,286 @@
+<template>
+    <div class="ts-page">
+        <header class="ts-page-header">
+            <div>
+                <h1 class="ts-page-title">Timesheet</h1>
+                <p class="ts-page-subtitle">
+                    Daily work log in Asia/Kolkata ({selectedDateReadable})
+                </p>
+            </div>
+            <div class="ts-ts-toolbar">
+                <div class="ts-date-nav">
+                    <button
+                        type="button"
+                        class="ts-btn ts-btn-sm"
+                        data-action="prev-day"
+                        title="Previous Day"
+                        aria-label="Previous Day"
+                        onclick={handlePrevDay}
+                    >
+                        <lightning-icon icon-name="utility:left" size="xx-small" alternative-text="Previous Day"></lightning-icon>
+                    </button>
+                    <input
+                        type="date"
+                        class="ts-input-sm"
+                        aria-label="Select Date"
+                        data-field="selectedDate"
+                        max={todayIst}
+                        value={selectedDate}
+                        onchange={handleDateChange}
+                    />
+                    <button
+                        type="button"
+                        class="ts-btn ts-btn-sm"
+                        data-action="next-day"
+                        title="Next Day"
+                        aria-label="Next Day"
+                        disabled={isSelectedToday}
+                        onclick={handleNextDay}
+                    >
+                        <lightning-icon icon-name="utility:right" size="xx-small" alternative-text="Next Day"></lightning-icon>
+                    </button>
+                    <button
+                        type="button"
+                        class="ts-btn ts-btn-sm"
+                        data-action="jump-today"
+                        disabled={isSelectedToday}
+                        onclick={handleJumpToday}
+                    >
+                        Today
+                    </button>
+                </div>
+
+                <button
+                    type="button"
+                    class="ts-btn ts-btn-primary"
+                    data-action="new-entry"
+                    disabled={isAddDisabled}
+                    onclick={handleOpenCreate}
+                >
+                    + Add Entry
+                </button>
+            </div>
+        </header>
+
+        <section class="ts-stat-grid" aria-label="Daily Timesheet Summary">
+            <article class="ts-stat-card">
+                <span class="ts-stat-label">Logged Total ({selectedDate})</span>
+                <span class="ts-stat-value">{dailyLoggedDisplay}</span>
+                <span class="ts-stat-meta">{entriesCountText}</span>
+            </article>
+            <article class="ts-stat-card">
+                <span class="ts-stat-label">Daily Logging Limit</span>
+                <span class="ts-stat-value">{remainingCapDisplay}</span>
+                <span class="ts-stat-meta">Max 12h 00m (720 min) per day</span>
+            </article>
+            <article class="ts-stat-card">
+                <span class="ts-stat-label">Attendance State (Today)</span>
+                <span class="ts-stat-value">{attendanceStateLabel}</span>
+                <span class="ts-stat-meta">{editingPolicyHint}</span>
+            </article>
+        </section>
+
+        <template if:false={isSelectedToday}>
+            <div class="ts-alert ts-alert-info" role="status">
+                Viewing historical entries for <strong>{selectedDateReadable}</strong>. Past dates are read-only; backdated creation and edits are disabled.
+            </div>
+        </template>
+
+        <template if:true={showForm}>
+            <section class="ts-card" aria-label={formHeading}>
+                <div class="ts-card-header">
+                    <h2 class="ts-card-title">{formHeading}</h2>
+                    <button type="button" class="ts-btn ts-btn-sm" data-action="close-form" onclick={handleCloseForm}>
+                        Cancel
+                    </button>
+                </div>
+
+                <div class="ts-ts-form-grid">
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="ts-task-name">Task Title *</label>
+                        <input
+                            id="ts-task-name"
+                            type="text"
+                            class="ts-input"
+                            data-form-field="taskName"
+                            placeholder="e.g., Implement portal shell layout"
+                            value={formState.taskName}
+                            onchange={handleFormFieldChange}
+                        />
+                    </div>
+
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="ts-category">Category *</label>
+                        <select
+                            id="ts-category"
+                            class="ts-input"
+                            data-form-field="category"
+                            onchange={handleFormFieldChange}
+                        >
+                            <template for:each={categoryOptions} for:item="opt">
+                                <option key={opt.value} value={opt.value} selected={opt.selected}>{opt.label}</option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <template if:true={showOtherCategoryInput}>
+                        <div class="ts-form-field">
+                            <label class="ts-field-label" for="ts-other-category">Specify Other Category *</label>
+                            <input
+                                id="ts-other-category"
+                                type="text"
+                                class="ts-input"
+                                data-form-field="otherCategory"
+                                placeholder="Specify category"
+                                value={formState.otherCategory}
+                                onchange={handleFormFieldChange}
+                            />
+                        </div>
+                    </template>
+
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="ts-hours">Hours</label>
+                        <select
+                            id="ts-hours"
+                            class="ts-input"
+                            data-form-field="hours"
+                            onchange={handleFormFieldChange}
+                        >
+                            <template for:each={hoursOptions} for:item="h">
+                                <option key={h.value} value={h.value} selected={h.selected}>{h.label}</option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="ts-minutes">Minutes</label>
+                        <select
+                            id="ts-minutes"
+                            class="ts-input"
+                            data-form-field="minutes"
+                            onchange={handleFormFieldChange}
+                        >
+                            <template for:each={minutesOptions} for:item="m">
+                                <option key={m.value} value={m.value} selected={m.selected}>{m.label}</option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="ts-start-time">Start Time *</label>
+                        <input
+                            id="ts-start-time"
+                            type="time"
+                            class="ts-input"
+                            data-form-field="startTime"
+                            value={formState.startTime}
+                            onchange={handleFormFieldChange}
+                        />
+                    </div>
+
+                    <div class="ts-form-field">
+                        <label class="ts-field-label" for="ts-end-time">End Time (Auto-calculated)</label>
+                        <input
+                            id="ts-end-time"
+                            type="time"
+                            class="ts-input ts-input-readonly"
+                            data-form-field="endTime"
+                            value={formState.endTime}
+                            readonly
+                        />
+                    </div>
+
+                    <div class="ts-form-field ts-form-span-all">
+                        <label class="ts-field-label" for="ts-description">Work Description *</label>
+                        <textarea
+                            id="ts-description"
+                            rows="3"
+                            class="ts-textarea"
+                            data-form-field="description"
+                            placeholder="Describe the work completed (mandatory)"
+                            onchange={handleFormFieldChange}
+                        >{formState.description}</textarea>
+                    </div>
+                </div>
+
+                <template if:true={formError}>
+                    <div class="ts-alert ts-alert-danger ts-m-top" role="alert">{formError}</div>
+                </template>
+
+                <div class="ts-form-footer">
+                    <button type="button" class="ts-btn" data-action="cancel-form" onclick={handleCloseForm}>
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        class="ts-btn ts-btn-primary"
+                        data-action="save-entry"
+                        disabled={isSaving}
+                        onclick={handleSaveEntry}
+                    >
+                        {saveButtonLabel}
+                    </button>
+                </div>
+            </section>
+        </template>
+
+        <section class="ts-card" aria-label="Timesheet Entries List">
+            <div class="ts-card-header">
+                <h2 class="ts-card-title">Entries for {selectedDate}</h2>
+                <template if:true={isLoading}>
+                    <span class="ts-stat-meta">Loading entries...</span>
+                </template>
+            </div>
+
+            <template if:true={hasEntries}>
+                <div class="ts-table-wrap">
+                    <table class="ts-table">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Time Window</th>
+                                <th>Duration</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={entries} for:item="entry">
+                                <tr key={entry.id}>
+                                    <td class="ts-cell-strong">{entry.taskName}</td>
+                                    <td class="ts-cell-desc">{entry.description}</td>
+                                    <td><span class="ts-badge">{entry.categoryLabel}</span></td>
+                                    <td>{entry.timeRange}</td>
+                                    <td><span class="ts-badge ts-badge-info">{entry.durationDisplay}</span></td>
+                                    <td>
+                                        <template if:true={entry.canEdit}>
+                                            <button
+                                                type="button"
+                                                class="ts-btn ts-btn-sm"
+                                                data-action="edit-entry"
+                                                data-id={entry.id}
+                                                onclick={handleOpenEdit}
+                                            >
+                                                Edit
+                                            </button>
+                                        </template>
+                                        <template if:false={entry.canEdit}>
+                                            <span class="ts-stat-meta">Read-only</span>
+                                        </template>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </template>
+
+            <template if:false={hasEntries}>
+                <div class="ts-empty">
+                    No timesheet entries recorded for {selectedDateReadable}.
+                </div>
+            </template>
+        </section>
+    </div>
+</template>

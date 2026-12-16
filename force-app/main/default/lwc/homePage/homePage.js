@@ -1,34 +1,37 @@
-import { getCookies } from 'c/utils';
-import { LightningElement } from 'lwc';
+import { getCookies, getSessionToken } from 'c/utils';
+import { api, LightningElement } from 'lwc';
 
 export default class HomePage extends LightningElement {
-    currentPage;
-    
-    async connectedCallback(){
-        const ID = await getCookies('uid');
-        let activePage = await getCookies('activeChild');
-        if(ID && activePage ==  null){
+    @api employeeContext;
+    currentPage = 'taskbar';
+
+    connectedCallback() {
+        const token = getSessionToken();
+        if (!token) {
+            this.dispatchEvent(new CustomEvent('navigate', { detail: 'login' }));
+            return;
+        }
+        const activePage = getCookies('activeChild');
+        if (activePage && ['taskbar', 'profile', 'report'].includes(activePage)) {
+            this.currentPage = activePage;
+        } else {
             this.currentPage = 'taskbar';
         }
-        if(activePage != null){
-            this.currentPage = activePage;
-        }
-
     }
 
-    navigateTo(event){
+    navigateTo(event) {
         this.currentPage = event.detail;
     }
 
-    get isTaskbar(){
+    get isTaskbar() {
         return this.currentPage === 'taskbar';
     }
-    
-    get isProfile(){
+
+    get isProfile() {
         return this.currentPage === 'profile';
     }
-    
-    get isReport(){
+
+    get isReport() {
         return this.currentPage === 'report';
     }
 }

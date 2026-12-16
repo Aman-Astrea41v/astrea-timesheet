@@ -1,76 +1,81 @@
 public without sharing class ExternalAPICalls {
-
     @AuraEnabled
-    public static List<Map<String, String>> getStatesByCountry(String countryName) {
+    public static List<Map<String, String>> getStatesByCountry(String sessionToken, String countryName) {
+        AuthzService.requireSessionBeforeCallout(sessionToken);
         List<Map<String, String>> statesList = new List<Map<String, String>>();
-        
+        if (String.isBlank(countryName)) {
+            return statesList;
+        }
+
         try {
-            Http http = new Http();
             HttpRequest req = new HttpRequest();
-            String url = 'https://countriesnow.space/api/v0.1/countries/states/q?country='+countryName;
-            
+            String url =
+                'https://countriesnow.space/api/v0.1/countries/states/q?country=' +
+                EncodingUtil.urlEncode(countryName.trim(), 'UTF-8');
             req.setEndpoint(url);
             req.setMethod('GET');
-            
-            HttpResponse res = http.send(req);
-            
-            if(res.getStatusCode() == 200){
+
+            HttpResponse res = new Http().send(req);
+            if (res.getStatusCode() == 200) {
                 Map<String, Object> root = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
-                
-                if(!((Boolean)root.get('error'))){
+                if (root != null && root.get('error') == false) {
                     Map<String, Object> data = (Map<String, Object>) root.get('data');
-                    List<Object> states = (List<Object>) data.get('states');
-                    
-                    for(Object sObj : states){
-                        Map<String, Object> stateMap = (Map<String, Object>) sObj;
-                        Map<String, String> stateEntry = new Map<String, String>();
-                        stateEntry.put('label', (String) stateMap.get('name'));
-                        stateEntry.put('value', (String) stateMap.get('state_code'));
-                        statesList.add(stateEntry);
+                    List<Object> states = data != null ? (List<Object>) data.get('states') : null;
+                    if (states != null) {
+                        for (Object sObj : states) {
+                            Map<String, Object> stateMap = (Map<String, Object>) sObj;
+                            statesList.add(
+                                new Map<String, String>{
+                                    'label' => (String) stateMap.get('name'),
+                                    'value' => (String) stateMap.get('state_code')
+                                }
+                            );
+                        }
                     }
                 }
-            } else {
-                System.debug('HTTP Status: ' + res.getStatus());
             }
-        } catch(Exception e){
+        } catch (Exception e) {
             System.debug('Error fetching states: ' + e.getMessage());
         }
-        
         return statesList;
     }
 
-
     @AuraEnabled
-    public static List<Map<String, String>> getCityByState(String countryName, String state) {
+    public static List<Map<String, String>> getCityByState(
+        String sessionToken,
+        String countryName,
+        String state
+    ) {
+        AuthzService.requireSessionBeforeCallout(sessionToken);
         List<Map<String, String>> cityList = new List<Map<String, String>>();
-        String formattedState = state.replaceAll(' ','%20');
-        String originalUrl = 'https://countriesnow.space/api/v0.1/countries/state/cities/q?state='+ formattedState + '&country='+countryName;
-    
-        try {
-            Http http = new Http();
-            HttpRequest req = new HttpRequest();
-            
-            req.setEndpoint(originalUrl);
-            req.setMethod('GET');
-            
-            HttpResponse res = http.send(req);    
-            Map<String, Object> root = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
-            List<Object> cities = (List<Object>) root.get('data');
+        if (String.isBlank(countryName) || String.isBlank(state)) {
+            return cityList;
+        }
 
-            for(Object cityObj : cities){
-                Map<String,String> city = new Map<String,String>();
-                city.put('label',(String) cityObj);
-                city.put('value',(String) cityObj);
-                
-                cityList.add(city);
+        try {
+            HttpRequest req = new HttpRequest();
+            String url =
+                'https://countriesnow.space/api/v0.1/countries/state/cities/q?state=' +
+                EncodingUtil.urlEncode(state.trim(), 'UTF-8') +
+                '&country=' +
+                EncodingUtil.urlEncode(countryName.trim(), 'UTF-8');
+            req.setEndpoint(url);
+            req.setMethod('GET');
+
+            HttpResponse res = new Http().send(req);
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> root = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                List<Object> cities = root != null ? (List<Object>) root.get('data') : null;
+                if (cities != null) {
+                    for (Object cityObj : cities) {
+                        String cityName = (String) cityObj;
+                        cityList.add(new Map<String, String>{ 'label' => cityName, 'value' => cityName });
+                    }
+                }
             }
-    
         } catch (Exception e) {
             System.debug('Error fetching cities: ' + e.getMessage());
         }
-        
         return cityList;
     }
-
-
 }

@@ -1,71 +1,101 @@
 <template>
-    <!-- Video Modal -->
-    <template if:true={isLoading}>
-        <div class="slds-backdrop slds-backdrop_open"></div>
-
-        <div class="slds-spinner_container">
-            <div
-                class="slds-spinner slds-spinner_medium slds-spinner_brand"
-                role="status">
-                <span class="slds-assistive-text">Loading</span>
-                <div class="slds-spinner__dot-a"></div>
-                <div class="slds-spinner__dot-b"></div>
+    <div class="ts-vc-shell">
+        <template if:true={isLoading}>
+            <div class="ts-vc-loading" role="status" aria-live="polite">
+                <lightning-spinner alternative-text={loadingLabel} size="medium" variant="brand"></lightning-spinner>
+                <span class="ts-vc-loading-text">{loadingLabel}</span>
             </div>
-        </div>
-    </template>
+        </template>
 
-    <div 
-        if:false={retake}
-        class="slds-box slds-theme_default
-               slds-grid slds-grid_vertical
-               slds-align_absolute-center">
+        <template if:true={cameraError}>
+            <div class="ts-alert ts-alert-danger ts-vc-error" role="alert">
+                <p class="ts-vc-error-title">Camera Verification Unavailable</p>
+                <p class="ts-vc-error-msg">{cameraError}</p>
+                <p class="ts-vc-hint">
+                    Ensure your laptop camera is connected and browser camera permission is allowed for this site.
+                </p>
+                <div class="ts-vc-actions">
+                    <button type="button" class="ts-btn ts-btn-primary" data-action="retry-camera" onclick={handleRetryCamera}>
+                        Retry Camera
+                    </button>
+                    <button type="button" class="ts-btn" data-action="cancel-camera" onclick={handleCancel}>
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </template>
 
-        <div class="slds-size_1-of-1 slds-m-bottom_medium">
-            <video
-                class="slds-size_1-of-1 video"
-                autoplay
-                muted
-                playsinline>
-            </video>
+        <template if:false={cameraError}>
+            <template if:false={retake}>
+                <div class="ts-vc-stage">
+                    <p class="ts-vc-hint">
+                        Position yourself clearly in front of the laptop camera and select <strong>Capture Photo</strong>.
+                    </p>
+                    <div class="ts-vc-frame">
+                        <video class="video ts-vc-video" autoplay muted playsinline></video>
+                    </div>
+                    <div class="ts-vc-actions">
+                        <button
+                            type="button"
+                            class="ts-btn ts-btn-primary"
+                            data-action="capture"
+                            disabled={isCaptureDisabled}
+                            onclick={captureImage}
+                        >
+                            Capture Photo
+                        </button>
+                        <button
+                            type="button"
+                            class="ts-btn"
+                            data-action="cancel-camera"
+                            disabled={isLoading}
+                            onclick={handleCancel}
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </template>
 
-        </div>
-
-        <div class="slds-align_absolute-center">
-            <lightning-button
-                variant="brand"
-                label="Capture Image"
-                onclick={captureImage}
-                disabled={isCapturing}>
-            </lightning-button>
-        </div>
-    </div>
-
-    <!-- Retake Modal -->
-    <div
-        if:true={retake}
-        class="slds-box slds-theme_default
-               slds-grid slds-grid_vertical
-               slds-align_absolute-center">
-
-        <div class="slds-size_1-of-1 slds-m-bottom_medium">
-
-            <img src={image}/>
-        </div>
-
-        <div class="slds-align_absolute-center">
-            <lightning-button
-                class="slds-m-horizontal_medium"
-                variant="brand"
-                label="Confirm"
-                onclick={confirmImage}
-                disabled={isConfirming}>
-            </lightning-button>
-            <lightning-button
-                variant="brand"
-                label="Retake"
-                onclick={retakeImage}
-                disabled={isGoingBack}>
-            </lightning-button>
-        </div>
+            <template if:true={retake}>
+                <div class="ts-vc-stage">
+                    <p class="ts-vc-hint">
+                        Review the verification photo below. Confirm to upload and complete your attendance action.
+                    </p>
+                    <div class="ts-vc-frame">
+                        <img class="ts-vc-preview" src={image} alt="Verification snapshot preview" />
+                    </div>
+                    <div class="ts-vc-actions">
+                        <button
+                            type="button"
+                            class="ts-btn ts-btn-primary"
+                            data-action="confirm"
+                            disabled={isConfirmDisabled}
+                            onclick={confirmImage}
+                        >
+                            {confirmButtonLabel}
+                        </button>
+                        <button
+                            type="button"
+                            class="ts-btn"
+                            data-action="retake"
+                            disabled={isConfirmDisabled}
+                            onclick={retakeImage}
+                        >
+                            Retake
+                        </button>
+                        <button
+                            type="button"
+                            class="ts-btn"
+                            data-action="cancel-camera"
+                            disabled={isConfirmDisabled}
+                            onclick={handleCancel}
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </template>
     </div>
 </template>

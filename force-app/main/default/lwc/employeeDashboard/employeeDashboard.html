@@ -1,0 +1,154 @@
+<template>
+    <div class="ts-page">
+        <header class="ts-page-header">
+            <div>
+                <h1 class="ts-page-title">Welcome back, {greetingName}</h1>
+                <p class="ts-page-subtitle">{todayHeaderSubtitle}</p>
+            </div>
+            <div class="ts-dash-actions">
+                <button
+                    type="button"
+                    class={attendanceCtaClass}
+                    data-action="quick-attendance"
+                    onclick={handleGoAttendance}
+                >
+                    {attendanceCtaLabel}
+                </button>
+                <button
+                    type="button"
+                    class="ts-btn"
+                    data-action="quick-timesheet"
+                    onclick={handleGoTimesheet}
+                >
+                    Log Timesheet Work
+                </button>
+            </div>
+        </header>
+
+        <template if:true={isLoading}>
+            <div class="ts-card ts-dash-loading" role="status" aria-live="polite">
+                <lightning-spinner alternative-text="Loading dashboard..." size="small" variant="brand"></lightning-spinner>
+                <span>Loading workspace summary...</span>
+            </div>
+        </template>
+
+        <template if:true={dashboard}>
+            <section class="ts-stat-grid" aria-label="Daily and Weekly Key Metrics">
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">Today's Attendance</span>
+                    <div class="ts-dash-badge-row">
+                        <span class={attendanceBadgeClass}>{dashboard.attendanceStatus}</span>
+                    </div>
+                    <span class="ts-stat-meta">{todayPunchSummary}</span>
+                </article>
+
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">Attendance Duration</span>
+                    <span class="ts-stat-value">{workedTodayDisplay}</span>
+                    <span class="ts-stat-meta">{targetDeltaDisplay}</span>
+                </article>
+
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">Today's Logged Work</span>
+                    <span class="ts-stat-value">{todayLoggedDisplay}</span>
+                    <span class="ts-stat-meta">{loggedMetaDisplay}</span>
+                </article>
+
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">This Week Summary</span>
+                    <span class="ts-stat-value">{weeklyLoggedDisplay}</span>
+                    <span class="ts-stat-meta">{weeklyMetaDisplay}</span>
+                </article>
+            </section>
+
+            <div class="ts-dash-two-col">
+                <section class="ts-card" aria-label="Today's Timesheet Entries">
+                    <div class="ts-card-header">
+                        <h2 class="ts-card-title">Today's Timesheet Entries</h2>
+                        <button
+                            type="button"
+                            class="ts-btn ts-btn-sm"
+                            data-action="view-timesheet"
+                            onclick={handleGoTimesheet}
+                        >
+                            Open Timesheet
+                        </button>
+                    </div>
+
+                    <template if:true={hasTodayTasks}>
+                        <div class="ts-table-wrap">
+                            <table class="ts-table">
+                                <thead>
+                                    <tr>
+                                        <th>Task</th>
+                                        <th>Category</th>
+                                        <th>Time</th>
+                                        <th>Duration</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={recentTodayTasks} for:item="task">
+                                        <tr key={task.id}>
+                                            <td>
+                                                <div class="ts-dash-task-name">{task.taskName}</div>
+                                                <div class="ts-dash-task-desc">{task.description}</div>
+                                            </td>
+                                            <td><span class="ts-badge">{task.categoryLabel}</span></td>
+                                            <td>{task.timeRange}</td>
+                                            <td>{task.durationDisplay}</td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasTodayTasks}>
+                        <div class="ts-empty">No timesheet entries logged yet for today.</div>
+                    </template>
+                </section>
+
+                <section class="ts-card" aria-label="Recent Attendance">
+                    <div class="ts-card-header">
+                        <h2 class="ts-card-title">Recent Attendance</h2>
+                        <button
+                            type="button"
+                            class="ts-btn ts-btn-sm"
+                            data-action="view-reports"
+                            onclick={handleGoReports}
+                        >
+                            View Reports
+                        </button>
+                    </div>
+
+                    <template if:true={hasRecentAttendance}>
+                        <div class="ts-table-wrap">
+                            <table class="ts-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>In / Out</th>
+                                        <th>Mode</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={recentAttendance} for:item="att">
+                                        <tr key={att.id}>
+                                            <td>{att.workDateDisplay}</td>
+                                            <td>{att.inOutDisplay}</td>
+                                            <td>{att.workLocation}</td>
+                                            <td><span class={att.badgeClass}>{att.statusLabel}</span></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasRecentAttendance}>
+                        <div class="ts-empty">No attendance records available yet.</div>
+                    </template>
+                </section>
+            </div>
+        </template>
+    </div>
+</template>

@@ -1,0 +1,73 @@
+<template>
+    <div class="wrapper">
+        <div class="activation-container">
+            <div class="header">
+                <h1>Activate Account</h1>
+                <p class="subtitle">Enter your @astreait.com email and the one-time activation code provided by your administrator.</p>
+            </div>
+
+            <form onsubmit={handleActivate} novalidate>
+                <div class="form-group">
+                    <label for="actEmail">Email Address</label>
+                    <input
+                        type="email"
+                        id="actEmail"
+                        placeholder="name@astreait.com"
+                        value={email}
+                        oninput={handleEmailChange}
+                        required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="actCode">One-Time Activation Code</label>
+                    <input
+                        type="text"
+                        id="actCode"
+                        placeholder="Enter activation code"
+                        value={activationCode}
+                        oninput={handleCodeChange}
+                        required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="actPassword">New Password (minimum 15 characters)</label>
+                    <input
+                        type="password"
+                        id="actPassword"
+                        placeholder="Enter passphrase or password"
+                        value={newPassword}
+                        oninput={handlePasswordChange}
+                        required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="actConfirm">Confirm Password</label>
+                    <input
+                        type="password"
+                        id="actConfirm"
+                        placeholder="Confirm password"
+                        value={confirmPassword}
+                        oninput={handleConfirmChange}
+                        required
+                    />
+                </div>
+
+                <template if:true={errorMessage}>
+                    <div class="error-banner">{errorMessage}</div>
+                </template>
+
+                <button type="submit" class="submit-btn" disabled={isSubmitting}>
+                    <template if:true={isSubmitting}>Activating...</template>
+                    <template if:false={isSubmitting}>Activate Account</template>
+                </button>
+
+                <div class="back-link">
+                    <a href="#" onclick={gotoLogin}>&larr; Back to Sign In</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</template>

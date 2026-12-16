@@ -1,106 +1,307 @@
 <template>
-    <div id="reports" class="page">
-        
-        <div class="loader" if:true={isLoading}>
-            <lightning-spinner
-                alternative-text="Loading..."
-                size="medium"
-                variant="brand">
-            </lightning-spinner>
-        </div>
-
-        <div class="reports-header">
-            <h1 class="page-title">Attendance Reports</h1>
-            <p class="page-subtitle">View and manage your punch in/out records</p>
-        </div>
-
-        <div class="today-summary show" id="todaySummary" if:false={isLoading}>
-            <h3 class="summary-title">Today's Attendance Summary</h3>
-            <div class="punch-times">
-                <div class="punch-time">
-                    <div class="punch-time-value" id="todayPunchIn">{reportStatus.punchInTime}</div>
-                    <div class="punch-time-label">Punch In</div>
+    <div class="ts-page">
+        <header class="ts-page-header">
+            <div>
+                <h1 class="ts-page-title">Reports</h1>
+                <p class="ts-page-subtitle">Personal attendance and timesheet history (Asia/Kolkata)</p>
+            </div>
+            <div class="ts-rpt-actions">
+                <div class="ts-tab-group" role="tablist" aria-label="Report Type">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isAttendanceTabAria}
+                        data-tab="attendance"
+                        class={attendanceTabClass}
+                        onclick={handleTabChange}
+                    >
+                        Attendance Report
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isTimesheetTabAria}
+                        data-tab="timesheet"
+                        class={timesheetTabClass}
+                        onclick={handleTabChange}
+                    >
+                        Timesheet Report
+                    </button>
                 </div>
-                <div class="punch-time">
-                    <div class="punch-time-value" id="todayPunchOut">{reportStatus.punchOutTime}</div>
-                    <div class="punch-time-label">Punch Out</div>
+
+                <button
+                    type="button"
+                    class="ts-btn ts-btn-primary"
+                    data-action="export-csv"
+                    title={exportScopeTitle}
+                    disabled={isExportDisabled}
+                    onclick={handleExportCsv}
+                >
+                    {exportButtonLabel}
+                </button>
+                <a
+                    data-id="csvDownload"
+                    class="slds-hide"
+                    aria-hidden="true"
+                    tabindex="-1">
+                </a>
+            </div>
+        </header>
+
+        <section class="ts-card" aria-label="Report Filters">
+            <div class="ts-rpt-filter-bar">
+                <div class="ts-filter-field">
+                    <label class="ts-field-label" for="rpt-start-date">From</label>
+                    <input
+                        id="rpt-start-date"
+                        type="date"
+                        class="ts-input-sm"
+                        data-filter="startDate"
+                        value={startDate}
+                        onchange={handleFilterChange}
+                    />
                 </div>
-            </div>
-            <div class="summary-footer">
-                <div id="todayLocation">Work Location: {reportStatus.workMode}</div>
-            </div>
-        </div>
+                <div class="ts-filter-field">
+                    <label class="ts-field-label" for="rpt-end-date">To</label>
+                    <input
+                        id="rpt-end-date"
+                        type="date"
+                        class="ts-input-sm"
+                        data-filter="endDate"
+                        value={endDate}
+                        onchange={handleFilterChange}
+                    />
+                </div>
 
-
-        <div class="filters-panel" if:false={isLoading}>
-
-            <!-- Location Filter -->
-            <div class="form-group">
-                <label class="form-label">Location</label>
-                <select class="slds-select" onchange={handleLocationChange}>
-                    <template for:each={locationOptions} for:item="option">
-                        <option key={option.value} value={option.value} selected={option.selected}>{option.label}</option>
-                    </template>
-                </select>
-            </div>
-
-            <!-- Status Filter -->
-            <div class="form-group">
-                <label class="form-label">Status</label>
-                <select class="slds-select" onchange={handleStatusChange}>
-                    <template for:each={statusOptions} for:item="option">
-                        <option key={option.value} value={option.value} selected={option.selected}>{option.label}</option>
-                    </template>
-                </select>
-            </div>
-
-            <!-- Quick Filter Buttons -->
-            <div class="form-group">
-                <button class="btn btn-info" onclick={setThisWeekReport}>This Week</button>
-                <button class="btn btn-info" onclick={setLastWeekReport}>Last Week</button>
-            </div>
-
-        </div>
-
-        <div class="content-section" if:false={isLoading}>
-            <div class="section-header">
-                <h3 class="section-title">Total Report</h3>
-                <span class="total-badge">{recordsCount} Reports</span>
-            </div>
-
-            <div class="cards-wrapper">
-                <template for:each={allReports} for:item="record">
-                    <div key={record.id} class="report-card">
-                        <div class="card-header">
-                            <div class="header-content">
-                                <h3>{record.day}, {record.date}</h3>
-                                <template if:true={record.isToday}>
-                                    <span class="today-badge">Today</span>
-                                </template>
-                            </div>
-                        </div>
-                        <div class="card-body">
-                            <div class="punch-row">
-                                <span class="label">Punch In</span>
-                                <span class="value">{record.punchIn}</span>
-                            </div>
-                            <div class="punch-row">
-                                <span class="label">Punch Out</span>
-                                <span class="value">{record.punchOut}</span>
-                            </div>
-                            <div class="punch-row">
-                                <span class="label">Location</span>
-                                <span class="badge location">{record.location}</span>
-                            </div>
-                            <div class="punch-row">
-                                <span class="label">Status</span>
-                                <span class={record.statusClass}>{record.status}</span>
-                            </div>
-                        </div>
+                <template if:true={isAttendanceTab}>
+                    <div class="ts-filter-field">
+                        <label class="ts-field-label" for="rpt-att-status">Status</label>
+                        <select
+                            id="rpt-att-status"
+                            class="ts-input-sm"
+                            data-filter="statusFilter"
+                            onchange={handleFilterChange}
+                        >
+                            <template for:each={statusFilterOptions} for:item="opt">
+                                <option key={opt.value} value={opt.value} selected={opt.selected}>{opt.label}</option>
+                            </template>
+                        </select>
+                    </div>
+                    <div class="ts-filter-field">
+                        <label class="ts-field-label" for="rpt-att-mode">Location</label>
+                        <select
+                            id="rpt-att-mode"
+                            class="ts-input-sm"
+                            data-filter="workModeFilter"
+                            onchange={handleFilterChange}
+                        >
+                            <template for:each={workModeFilterOptions} for:item="opt">
+                                <option key={opt.value} value={opt.value} selected={opt.selected}>{opt.label}</option>
+                            </template>
+                        </select>
                     </div>
                 </template>
-            </div>
 
-        </div>
+                <template if:false={isAttendanceTab}>
+                    <div class="ts-filter-field">
+                        <label class="ts-field-label" for="rpt-ts-cat">Category</label>
+                        <select
+                            id="rpt-ts-cat"
+                            class="ts-input-sm"
+                            data-filter="categoryFilter"
+                            onchange={handleFilterChange}
+                        >
+                            <template for:each={categoryOptions} for:item="cat">
+                                <option key={cat.value} value={cat.value} selected={cat.selected}>{cat.label}</option>
+                            </template>
+                        </select>
+                    </div>
+                </template>
+
+                <div class="ts-filter-presets">
+                    <button type="button" class="ts-btn ts-btn-sm" data-preset="week" onclick={handlePresetRange}>
+                        This Week
+                    </button>
+                    <button type="button" class="ts-btn ts-btn-sm" data-preset="30d" onclick={handlePresetRange}>
+                        Last 30 Days
+                    </button>
+                    <button type="button" class="ts-btn ts-btn-primary ts-btn-sm" data-action="run-report" onclick={handleRunReport}>
+                        Apply
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <template if:true={isLoading}>
+            <div class="ts-card ts-rpt-loading" role="status" aria-live="polite">
+                <lightning-spinner alternative-text="Loading report..." size="small" variant="brand"></lightning-spinner>
+                <span>Loading report data...</span>
+            </div>
+        </template>
+
+        <template if:true={isAttendanceTab}>
+            <section class="ts-stat-grid" aria-label="Attendance Summary Metrics">
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">Matching Records</span>
+                    <span class="ts-stat-value">{attMeta.totalRecords}</span>
+                    <span class="ts-stat-meta">{attMeta.startDate} to {attMeta.endDate}</span>
+                </article>
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">Total Worked</span>
+                    <span class="ts-stat-value">{totalWorkedDisplay}</span>
+                    <span class="ts-stat-meta">Across filtered records</span>
+                </article>
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">On Time vs Early Out</span>
+                    <span class="ts-stat-value">{attMeta.onTimeDays} / {attMeta.earlyOutDays}</span>
+                    <span class="ts-stat-meta">{attMeta.inProgressDays} In Progress</span>
+                </article>
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">Location Split</span>
+                    <span class="ts-stat-value">{attMeta.officeDays} Office</span>
+                    <span class="ts-stat-meta">{attMeta.homeDays} Home</span>
+                </article>
+            </section>
+
+            <section class="ts-card" aria-label="Attendance Records Table">
+                <template if:true={hasAttendanceRows}>
+                    <div class="ts-table-wrap">
+                        <table class="ts-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Day</th>
+                                    <th>Location</th>
+                                    <th>Punch In</th>
+                                    <th>Punch Out</th>
+                                    <th>Worked</th>
+                                    <th>Logged Tasks</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={attendanceRows} for:item="row">
+                                    <tr key={row.id}>
+                                        <td>{row.workDateDisplay}</td>
+                                        <td>{row.dayName}</td>
+                                        <td>{row.workLocation}</td>
+                                        <td>{row.punchInDisplay}</td>
+                                        <td>{row.punchOutDisplay}</td>
+                                        <td>{row.workedDisplay}</td>
+                                        <td>{row.loggedDisplay}</td>
+                                        <td><span class={row.badgeClass}>{row.statusLabel}</span></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="ts-pagination" if:true={showAttPagination}>
+                        <button type="button" class="ts-btn ts-btn-sm" data-action="first-page" disabled={isFirstPage} onclick={handleFirstPage}>
+                            First
+                        </button>
+                        <button type="button" class="ts-btn ts-btn-sm" data-action="prev-page" disabled={isFirstPage} onclick={handlePrevPage}>
+                            Previous
+                        </button>
+                        <span class="ts-stat-meta">Page {pageNumber} of {totalPages} ({attMeta.totalRecords} records)</span>
+                        <button type="button" class="ts-btn ts-btn-sm" data-action="next-page" disabled={isLastPage} onclick={handleNextPage}>
+                            Next
+                        </button>
+                        <button type="button" class="ts-btn ts-btn-sm" data-action="last-page" disabled={isLastPage} onclick={handleLastPage}>
+                            Last
+                        </button>
+                    </div>
+                </template>
+                <template if:false={hasAttendanceRows}>
+                    <div class="ts-empty">No attendance records matched the selected filters.</div>
+                </template>
+            </section>
+        </template>
+
+        <template if:false={isAttendanceTab}>
+            <section class="ts-stat-grid" aria-label="Timesheet Summary Metrics">
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">Timesheet Entries</span>
+                    <span class="ts-stat-value">{tsMeta.totalRecords}</span>
+                    <span class="ts-stat-meta">{tsMeta.startDate} to {tsMeta.endDate}</span>
+                </article>
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">Total Logged Duration</span>
+                    <span class="ts-stat-value">{totalTsLoggedDisplay}</span>
+                    <span class="ts-stat-meta">All categories combined</span>
+                </article>
+                <article class="ts-stat-card">
+                    <span class="ts-stat-label">Categories Used</span>
+                    <span class="ts-stat-value">{categoryBreakdown.length}</span>
+                    <span class="ts-stat-meta">Grouped breakdown below</span>
+                </article>
+            </section>
+
+            <template if:true={hasCategoryBreakdown}>
+                <section class="ts-card" aria-label="Category Breakdown">
+                    <div class="ts-card-header">
+                        <h2 class="ts-card-title">Category Breakdown</h2>
+                    </div>
+                    <div class="ts-rpt-cat-grid">
+                        <template for:each={categoryBreakdown} for:item="cat">
+                            <div key={cat.category} class="ts-rpt-cat-chip">
+                                <span class="ts-rpt-cat-name">{cat.category}</span>
+                                <span class="ts-rpt-cat-val">{cat.durationDisplay} ({cat.entryCount})</span>
+                            </div>
+                        </template>
+                    </div>
+                </section>
+            </template>
+
+            <section class="ts-card" aria-label="Timesheet Entries Table">
+                <template if:true={hasTimesheetRows}>
+                    <div class="ts-table-wrap">
+                        <table class="ts-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Task</th>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>Time Window</th>
+                                    <th>Duration</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={timesheetRows} for:item="entry">
+                                    <tr key={entry.id}>
+                                        <td>{entry.workDateDisplay}</td>
+                                        <td class="ts-cell-strong">{entry.taskName}</td>
+                                        <td>{entry.description}</td>
+                                        <td><span class="ts-badge">{entry.categoryLabel}</span></td>
+                                        <td>{entry.timeRange}</td>
+                                        <td>{entry.durationDisplay}</td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="ts-pagination" if:true={showTsPagination}>
+                        <button type="button" class="ts-btn ts-btn-sm" data-action="first-page" disabled={isFirstPage} onclick={handleFirstPage}>
+                            First
+                        </button>
+                        <button type="button" class="ts-btn ts-btn-sm" data-action="prev-page" disabled={isFirstPage} onclick={handlePrevPage}>
+                            Previous
+                        </button>
+                        <span class="ts-stat-meta">Page {pageNumber} of {totalPages} ({tsMeta.totalRecords} entries)</span>
+                        <button type="button" class="ts-btn ts-btn-sm" data-action="next-page" disabled={isLastPage} onclick={handleNextPage}>
+                            Next
+                        </button>
+                        <button type="button" class="ts-btn ts-btn-sm" data-action="last-page" disabled={isLastPage} onclick={handleLastPage}>
+                            Last
+                        </button>
+                    </div>
+                </template>
+                <template if:false={hasTimesheetRows}>
+                    <div class="ts-empty">No timesheet entries matched the selected filters.</div>
+                </template>
+            </section>
+        </template>
     </div>
 </template>
